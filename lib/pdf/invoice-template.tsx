@@ -5,8 +5,11 @@ import {
   View,
   StyleSheet,
   Font,
+  type DocumentProps,
 } from '@react-pdf/renderer'
 import type { PublicInvoiceData } from '@/lib/invoice-data'
+
+type InvoicePDFProps = DocumentProps & PublicInvoiceData
 
 // Register fonts
 Font.register({
@@ -220,7 +223,7 @@ function fmtDate(date: Date | string): string {
   })
 }
 
-export function InvoicePDF({ invoice, user, client, items }: PublicInvoiceData) {
+export function InvoicePDF({ invoice, user, client, items }: InvoicePDFProps) {
   const currency = invoice.currency ?? 'USD'
 
   return (

@@ -15,12 +15,7 @@ export async function GET(
     return new Response('Invoice not found', { status: 404 })
   }
 
-  const element = React.createElement(InvoicePDF, {
-    invoice:  data.invoice,
-    user:     data.user,
-    client:   data.client,
-    items:    data.items,
-  })
+  const element = React.createElement(InvoicePDF, data)
 
   const buffer = await renderToBuffer(element)
 
