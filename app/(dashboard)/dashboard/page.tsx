@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { NavLinkWithLoading } from '@/components/nav-link-with-loading'
 import { getSession } from '@/lib/session'
 import { getDashboardData } from '@/lib/dashboard-data'
 import { InvoiceRow } from '@/components/invoice-row'
@@ -111,15 +112,19 @@ export default async function DashboardPage({
                         justify-between">
 
           {/* Logo */}
-          <span className="text-stone-900 text-xl font-bold"
-                style={displayFont}>
+          <NavLinkWithLoading
+            href="/dashboard"
+            className="text-stone-900 text-xl font-bold"
+            style={displayFont}
+            spinnerSize="h-5 w-5"
+          >
             Billr
-          </span>
+          </NavLinkWithLoading>
 
           <div className="flex items-center gap-3">
 
             {/* + New Invoice — primary CTA, always visible */}
-            <Link
+            <NavLinkWithLoading
               href="/invoice/new"
               className="flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800
                          text-white text-sm font-medium rounded-lg px-3.5 py-2
@@ -128,7 +133,7 @@ export default async function DashboardPage({
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New Invoice</span>
               <span className="sm:hidden">New</span>
-            </Link>
+            </NavLinkWithLoading>
 
             {/* User menu */}
             <DropdownMenu>
@@ -300,16 +305,17 @@ export default async function DashboardPage({
 
         {/* ── Mobile FAB — extra + button at bottom ──────────── */}
         <div className="sm:hidden fixed bottom-6 right-6 z-20">
-          <Link
+          <NavLinkWithLoading
             href="/invoice/new"
             className="flex items-center justify-center w-14 h-14
                        bg-stone-900 hover:bg-stone-800 text-white
                        rounded-2xl shadow-lg shadow-stone-900/20
                        transition-all active:scale-95"
             aria-label="New invoice"
+            spinnerSize="h-6 w-6"
           >
             <Plus className="h-6 w-6" />
-          </Link>
+          </NavLinkWithLoading>
         </div>
 
       </main>
