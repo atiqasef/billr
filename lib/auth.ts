@@ -24,7 +24,12 @@ export const auth = betterAuth({
       maxAge:  60 * 5,               // 5 min client-side cache
     },
   },
-  trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL!],
+  trustedOrigins: [
+    process.env.NEXT_PUBLIC_APP_URL!,
+    'https://billr-woad.vercel.app',
+    'https://billr.vercel.app',
+    'http://localhost:3000',
+  ],
 })
 
 export type Session = typeof auth.$Infer.Session
