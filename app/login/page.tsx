@@ -115,7 +115,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
       >
         {isSubmitting
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</>
-          : <>'Sign in <ArrowRight className="h-4 w-4" /></>
+          : <>Sign in <ArrowRight className="h-4 w-4" /></>
         }
       </Button>
 
@@ -184,7 +184,7 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
           id="name"
           type="text"
           autoComplete="name"
-          placeholder="Atiq Rahman"
+          placeholder="Atiq Asef"
           className={`h-11 bg-stone-50 border-stone-200 focus:border-stone-900
                       focus:ring-stone-900 placeholder:text-stone-400
                       ${errors.name ? 'border-red-400' : ''}`}
