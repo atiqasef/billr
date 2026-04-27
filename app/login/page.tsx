@@ -40,11 +40,14 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
       })
       if (error) {
         setServerError('Incorrect email or password.')
+        setLoading(false)
         return
       }
       router.push(from)
       router.refresh()
-    } finally {
+      // loading stays true — spinner persists through redirect
+    } catch {
+      setServerError('Something went wrong. Please try again.')
       setLoading(false)
     }
   }
@@ -173,11 +176,14 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
             ? 'An account with this email already exists.'
             : 'Something went wrong. Please try again.'
         )
+        setLoading(false)
         return
       }
       router.push('/dashboard')
       router.refresh()
-    } finally {
+      // loading stays true — spinner persists through redirect
+    } catch {
+      setServerError('Something went wrong. Please try again.')
       setLoading(false)
     }
   }

@@ -11,6 +11,7 @@ import { StatusBadge } from './status-badge'
 import { Button } from '@/components/ui/button'
 import { Mail, ExternalLink, Pencil } from 'lucide-react'
 import Link from 'next/link'
+import { NavLinkWithLoading } from '@/components/nav-link-with-loading'
 
 type Props = {
   invoiceId:     string
@@ -143,16 +144,17 @@ export function DetailActions({
           Preview client view
         </Link>
 
-        <Link
+        <NavLinkWithLoading
           href={`/invoice/new?edit=${invoiceId}`}
           className="flex items-center gap-2 text-sm text-stone-600
                      hover:text-stone-900 px-3 py-2 rounded-lg
                      hover:bg-stone-50 transition-colors w-full
                      active:scale-95 duration-100"
+          spinnerSize="h-4 w-4"
         >
           <Pencil className="h-4 w-4 text-stone-400" />
           Edit invoice
-        </Link>
+        </NavLinkWithLoading>
 
         <DeleteInvoiceButton
           invoiceId={invoiceId}

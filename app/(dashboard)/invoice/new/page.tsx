@@ -73,15 +73,27 @@ function Field({
 
 function TopBar() {
   const router = useRouter()
+  const [going, setGoing] = useState(false)
+
+  function handleBack() {
+    setGoing(true)
+    router.push('/dashboard')
+  }
+
   return (
     <div className="sticky top-0 z-10 border-b border-stone-200
                     bg-white/95 backdrop-blur-sm">
       <div className="mx-auto max-w-2xl px-4 py-3.5 flex items-center gap-3">
         <button
-          onClick={() => router.push('/dashboard')}
-          className="text-stone-400 hover:text-stone-700 transition-colors active:scale-95 duration-100"
+          onClick={handleBack}
+          disabled={going}
+          className="text-stone-400 hover:text-stone-700 transition-colors
+                     active:scale-95 duration-100 disabled:opacity-60"
         >
-          <ArrowLeft className="h-5 w-5" />
+          {going
+            ? <Loader2 className="h-5 w-5 animate-spin" />
+            : <ArrowLeft className="h-5 w-5" />
+          }
         </button>
         <span className="text-sm font-medium text-stone-700">New Invoice</span>
       </div>
@@ -94,7 +106,8 @@ export default function NewInvoicePage() {
   const [submitError,  setSubmitError]  = useState('')
   const [aiError,      setAiError]      = useState('')
   const [aiSuccess,    setAiSuccess]    = useState(false)
-  const [upgradeData,  setUpgradeData]  = useState < 
+  const [saving,       setSaving]       = useState(false)
+  const [upgradeData,  setUpgradeData]  = useState <
     { show: boolean; used: number } | null
   >(null)
 
@@ -119,7 +132,7 @@ export default function NewInvoicePage() {
     handleSubmit,
     setValue,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = methods
 
   const currency      = watch('currency')
@@ -171,6 +184,7 @@ export default function NewInvoicePage() {
 
   async function onSubmit(data: InvoiceFormValues) {
     setSubmitError('')
+    setSaving(true)
     try {
       const res = await fetch('/api/invoices', {
         method:  'POST',
@@ -181,15 +195,19 @@ export default function NewInvoicePage() {
 
       if (res.status === 403 && json.error === 'FREE_TIER_LIMIT') {
         setUpgradeData({ show: true, used: json.used })
+        setSaving(false)
         return
       }
       if (!res.ok) {
         setSubmitError(json.error ?? 'Failed to save invoice.')
+        setSaving(false)
         return
       }
       router.push(`/invoice/${json.invoiceId}`)
+      // saving stays true — spinner persists through redirect
     } catch {
       setSubmitError('Network error — check your connection.')
+      setSaving(false)
     }
   }
 
@@ -440,11 +458,11 @@ export default function NewInvoicePage() {
             <Button
               type="submit"
               form="invoice-form"
-              disabled={isSubmitting}
+              disabled={saving}
               className="bg-stone-900 hover:bg-stone-800 text-white
-                         h-11 px-6 gap-2 font-medium"
+                         h-11 px-6 gap-2 font-medium disabled:opacity-60"
             >
-              {isSubmitting
+              {saving
                 ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</>
                 : <><Save className="h-4 w-4" />Save Invoice</>
               }
