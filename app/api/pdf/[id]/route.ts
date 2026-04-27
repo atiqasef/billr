@@ -19,7 +19,7 @@ export async function GET(
 
   const buffer = await renderToBuffer(element)
 
-  return new Response(buffer, {
+  return new Response(new Uint8Array(buffer), {
     headers: {
       'Content-Type':        'application/pdf',
       'Content-Disposition': `attachment; filename="${data.invoice.invoiceNumber}.pdf"`,
