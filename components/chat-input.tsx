@@ -85,7 +85,8 @@ export function ChatInput({ onParsed, onError }: Props) {
           disabled={!prompt.trim() || loading}
           className="absolute bottom-3 right-3 w-8 h-8 rounded-lg
                      bg-stone-900 hover:bg-stone-700 disabled:bg-stone-200
-                     flex items-center justify-center transition-all"
+                     flex items-center justify-center transition-all
+                     active:scale-95 duration-100"
         >
           {loading
             ? <Loader2 className="h-3.5 w-3.5 text-white animate-spin" />
@@ -104,7 +105,7 @@ export function ChatInput({ onParsed, onError }: Props) {
             className="text-xs text-stone-500 border border-stone-200
                        rounded-full px-3 py-1.5 hover:bg-stone-50
                        hover:border-stone-400 hover:text-stone-700
-                       transition-all text-left"
+                       transition-all text-left active:scale-95 duration-100"
           >
             {ex}
           </button>

@@ -130,6 +130,7 @@ body {
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-background text-foreground;
@@ -137,4 +138,14 @@ body {
   html {
     @apply font-sans;
   }
+}
+
+button, a, [role="button"] {
+  cursor: pointer;
+  transition: opacity 0.1s, transform 0.1s;
+}
+
+button:active, a:active, [role="button"]:active {
+  opacity: 0.7;
+  transform: scale(0.97);
 }

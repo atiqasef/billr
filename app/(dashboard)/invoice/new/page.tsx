@@ -79,7 +79,7 @@ function TopBar() {
       <div className="mx-auto max-w-2xl px-4 py-3.5 flex items-center gap-3">
         <button
           onClick={() => router.push('/dashboard')}
-          className="text-stone-400 hover:text-stone-700 transition-colors"
+          className="text-stone-400 hover:text-stone-700 transition-colors active:scale-95 duration-100"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -340,7 +340,8 @@ export default function NewInvoicePage() {
                         onClick={() => setValue('dueDate', plusDaysISO(days))}
                         className="text-xs text-stone-400 hover:text-stone-700
                                    border border-stone-200 hover:border-stone-400
-                                   rounded px-2 py-0.5 transition-colors"
+                                   rounded px-2 py-0.5 transition-colors
+                                   active:scale-95 duration-100"
                       >
                         +{days}d
                       </button>

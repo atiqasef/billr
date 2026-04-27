@@ -38,7 +38,8 @@ export function UpgradeWall({ used = 5 }: { used?: number }) {
       <Link
         href="/dashboard"
         className="mt-4 text-sm text-stone-400 hover:text-stone-600
-                   transition-colors underline underline-offset-2"
+                   transition-colors underline underline-offset-2
+                   active:scale-95 duration-100"
       >
         Back to dashboard
       </Link>

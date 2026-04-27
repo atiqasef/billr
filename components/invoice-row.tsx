@@ -21,7 +21,7 @@ export function InvoiceRow({ invoice }: { invoice: InvoiceWithClient }) {
       className="group flex items-center gap-4 px-4 py-3.5
                  hover:bg-stone-50 transition-colors rounded-xl
                  border border-transparent hover:border-stone-200
-                 -mx-1 px-1"
+                 -mx-1 px-1 active:scale-95 duration-100"
     >
       {/* Invoice number + client */}
       <div className="flex-1 min-w-0">

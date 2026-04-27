@@ -92,7 +92,8 @@ export function DetailActions({
           <button
             onClick={() => setSendOpen(true)}
             className="w-full text-xs text-stone-400 hover:text-stone-600
-                       transition-colors text-center py-0.5"
+                       transition-colors text-center py-0.5
+                       active:scale-95 duration-100"
           >
             Resend email
           </button>
@@ -135,7 +136,8 @@ export function DetailActions({
           target="_blank"
           className="flex items-center gap-2 text-sm text-stone-600
                      hover:text-stone-900 px-3 py-2 rounded-lg
-                     hover:bg-stone-50 transition-colors w-full"
+                     hover:bg-stone-50 transition-colors w-full
+                     active:scale-95 duration-100"
         >
           <ExternalLink className="h-4 w-4 text-stone-400" />
           Preview client view
@@ -145,7 +147,8 @@ export function DetailActions({
           href={`/invoice/new?edit=${invoiceId}`}
           className="flex items-center gap-2 text-sm text-stone-600
                      hover:text-stone-900 px-3 py-2 rounded-lg
-                     hover:bg-stone-50 transition-colors w-full"
+                     hover:bg-stone-50 transition-colors w-full
+                     active:scale-95 duration-100"
         >
           <Pencil className="h-4 w-4 text-stone-400" />
           Edit invoice

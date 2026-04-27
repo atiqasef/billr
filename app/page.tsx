@@ -93,7 +93,8 @@ export default async function LandingPage() {
           href="/login"
           className="inline-flex items-center gap-2 rounded-xl bg-stone-900
                      hover:bg-stone-800 text-white font-medium text-base
-                     px-7 py-3.5 transition-colors shadow-sm"
+                     px-7 py-3.5 transition-colors shadow-sm
+                     active:scale-95 duration-100"
         >
           Start free
           <span aria-hidden>→</span>

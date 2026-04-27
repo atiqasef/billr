@@ -69,7 +69,7 @@ export default async function InvoiceDetailPage({ params }: Props) {
           <div className="flex items-center gap-3">
             <Link
               href="/dashboard"
-              className="text-stone-400 hover:text-stone-700 transition-colors"
+              className="text-stone-400 hover:text-stone-700 transition-colors active:scale-95 duration-100"
               aria-label="Back to dashboard"
             >
               <ArrowLeft className="h-5 w-5" />

@@ -80,7 +80,7 @@ export function SendEmailPanel({
         </div>
         <button
           onClick={onClose}
-          className="text-stone-400 hover:text-stone-700 transition-colors"
+          className="text-stone-400 hover:text-stone-700 transition-colors active:scale-95 duration-100"
         >
           <X className="h-4 w-4" />
         </button>

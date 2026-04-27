@@ -123,7 +123,7 @@ export default async function DashboardPage({
               href="/invoice/new"
               className="flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800
                          text-white text-sm font-medium rounded-lg px-3.5 py-2
-                         transition-colors"
+                         transition-colors active:scale-95 duration-100"
             >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New Invoice</span>
@@ -136,7 +136,7 @@ export default async function DashboardPage({
                 <button className="flex items-center gap-2 rounded-lg
                                    border border-stone-200 bg-white px-3 py-2
                                    text-sm text-stone-700 hover:bg-stone-50
-                                   transition-colors">
+                                   transition-colors active:scale-95 duration-100">
                   <div className="w-6 h-6 rounded-full bg-stone-200 flex
                                   items-center justify-center flex-shrink-0">
                     <span className="text-xs font-semibold text-stone-600">

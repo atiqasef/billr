@@ -92,7 +92,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
             type="button"
             onClick={() => setShowPass(p => !p)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors"
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
             tabIndex={-1}
           >
             {showPass
@@ -111,7 +111,8 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
         disabled={isSubmitting}
         className="w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
                    font-medium tracking-wide transition-all duration-150
-                   flex items-center justify-center gap-2"
+                   flex items-center justify-center gap-2
+                   active:scale-95 disabled:opacity-70"
       >
         {isSubmitting
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</>
@@ -125,7 +126,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
           type="button"
           onClick={onSwitch}
           className="font-medium text-stone-900 underline underline-offset-2
-                     hover:text-stone-600 transition-colors"
+                     hover:text-stone-600 transition-colors active:scale-95 duration-100"
         >
           Create one free
         </button>
@@ -233,7 +234,7 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
             type="button"
             onClick={() => setShowPass(p => !p)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors"
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
             tabIndex={-1}
           >
             {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -263,7 +264,7 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
             type="button"
             onClick={() => setShowConfirm(p => !p)}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors"
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
             tabIndex={-1}
           >
             {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -279,7 +280,8 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
         disabled={isSubmitting}
         className="w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
                    font-medium tracking-wide transition-all duration-150
-                   flex items-center justify-center gap-2 mt-1"
+                   flex items-center justify-center gap-2 mt-1
+                   active:scale-95 disabled:opacity-70"
       >
         {isSubmitting
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account...</>
@@ -293,7 +295,7 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
           type="button"
           onClick={onSwitch}
           className="font-medium text-stone-900 underline underline-offset-2
-                     hover:text-stone-600 transition-colors"
+                     hover:text-stone-600 transition-colors active:scale-95 duration-100"
         >
           Sign in
         </button>
@@ -431,7 +433,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setMode(m)}
                 className={`flex-1 rounded-md py-2 text-sm font-medium
-                            transition-all duration-150
+                            transition-all duration-150 active:scale-95
                             ${mode === m
                               ? 'bg-white text-stone-900 shadow-sm'
                               : 'text-stone-500 hover:text-stone-700'

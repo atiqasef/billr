@@ -142,7 +142,7 @@ export function LineItemsEditor() {
               className="h-10 w-10 flex items-center justify-center rounded-md
                          text-stone-400 hover:text-red-500 hover:bg-red-50
                          disabled:opacity-30 disabled:cursor-not-allowed
-                         transition-colors"
+                         transition-colors active:scale-95 duration-100"
               aria-label="Remove line item"
             >
               <Trash2 className="h-4 w-4" />
@@ -163,7 +163,7 @@ export function LineItemsEditor() {
         })}
         className="flex items-center gap-2 text-sm text-stone-500
                    hover:text-stone-800 transition-colors py-1 px-2
-                   rounded-md hover:bg-stone-100"
+                   rounded-md hover:bg-stone-100 active:scale-95 duration-100"
       >
         <Plus className="h-4 w-4" />
         Add line item
