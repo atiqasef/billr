@@ -23,28 +23,38 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
   const searchParams = useSearchParams()
   const from         = searchParams.get('from') ?? '/dashboard'
 
-  const [showPass, setShowPass] = useState(false)
+  const [showPass,    setShowPass]    = useState(false)
   const [serverError, setServerError] = useState('')
+  const [loading,     setLoading]     = useState(false)
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, formState: { errors } } =
     useForm<SignInInput>({ resolver: zodResolver(signInSchema) })
 
   async function onSubmit(data: SignInInput) {
+    setLoading(true)
     setServerError('')
-    const { error } = await signIn.email({
-      email:    data.email,
-      password: data.password,
-    })
-    if (error) {
-      setServerError('Incorrect email or password.')
-      return
+    try {
+      const { error } = await signIn.email({
+        email:    data.email,
+        password: data.password,
+      })
+      if (error) {
+        setServerError('Incorrect email or password.')
+        return
+      }
+      router.push(from)
+      router.refresh()
+    } finally {
+      setLoading(false)
     }
-    router.push(from)
-    router.refresh()
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+
+      {loading && (
+        <div className="h-0.5 bg-stone-900 animate-pulse rounded" />
+      )}
 
       {serverError && (
         <div className="flex items-center gap-2.5 rounded-lg bg-red-50 border
@@ -108,13 +118,13 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
 
       <Button
         type="submit"
-        disabled={isSubmitting}
-        className="w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
-                   font-medium tracking-wide transition-all duration-150
-                   flex items-center justify-center gap-2
-                   active:scale-95 disabled:opacity-70"
+        disabled={loading}
+        className={`w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
+                    font-medium tracking-wide transition-all duration-150
+                    flex items-center justify-center gap-2 disabled:opacity-60
+                    ${!loading ? 'active:scale-95' : ''}`}
       >
-        {isSubmitting
+        {loading
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Signing in...</>
           : <>Sign in <ArrowRight className="h-4 w-4" /></>
         }
@@ -143,31 +153,41 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
   const [showPass,    setShowPass]    = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [loading,     setLoading]     = useState(false)
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, formState: { errors } } =
     useForm<SignUpInput>({ resolver: zodResolver(signUpSchema) })
 
   async function onSubmit(data: SignUpInput) {
+    setLoading(true)
     setServerError('')
-    const { error } = await signUp.email({
-      name:     data.name,
-      email:    data.email,
-      password: data.password,
-    })
-    if (error) {
-      setServerError(
-        error.message?.includes('already exists')
-          ? 'An account with this email already exists.'
-          : 'Something went wrong. Please try again.'
-      )
-      return
+    try {
+      const { error } = await signUp.email({
+        name:     data.name,
+        email:    data.email,
+        password: data.password,
+      })
+      if (error) {
+        setServerError(
+          error.message?.includes('already exists')
+            ? 'An account with this email already exists.'
+            : 'Something went wrong. Please try again.'
+        )
+        return
+      }
+      router.push('/dashboard')
+      router.refresh()
+    } finally {
+      setLoading(false)
     }
-    router.push('/dashboard')
-    router.refresh()
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+
+      {loading && (
+        <div className="h-0.5 bg-stone-900 animate-pulse rounded" />
+      )}
 
       {serverError && (
         <div className="flex items-center gap-2.5 rounded-lg bg-red-50 border
@@ -277,13 +297,13 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
 
       <Button
         type="submit"
-        disabled={isSubmitting}
-        className="w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
-                   font-medium tracking-wide transition-all duration-150
-                   flex items-center justify-center gap-2 mt-1
-                   active:scale-95 disabled:opacity-70"
+        disabled={loading}
+        className={`w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
+                    font-medium tracking-wide transition-all duration-150
+                    flex items-center justify-center gap-2 mt-1 disabled:opacity-60
+                    ${!loading ? 'active:scale-95' : ''}`}
       >
-        {isSubmitting
+        {loading
           ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating account...</>
           : <>Create free account <ArrowRight className="h-4 w-4" /></>
         }
