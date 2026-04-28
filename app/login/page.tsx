@@ -26,6 +26,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
   const [showPass,    setShowPass]    = useState(false)
   const [serverError, setServerError] = useState('')
   const [loading,     setLoading]     = useState(false)
+  const [demoLoading, setDemoLoading] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } =
     useForm<SignInInput>({ resolver: zodResolver(signInSchema) })
@@ -52,10 +53,32 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
     }
   }
 
+  async function handleDemoLogin() {
+    setDemoLoading(true)
+    setServerError('')
+    try {
+      const { error } = await signIn.email({
+        email:    'demo@billr.app',
+        password: 'demo123456',
+      })
+      if (error) {
+        setServerError('Demo account unavailable — please try again.')
+        setDemoLoading(false)
+        return
+      }
+      router.push('/dashboard')
+      router.refresh()
+      // demoLoading stays true through redirect
+    } catch {
+      setServerError('Something went wrong. Please try again.')
+      setDemoLoading(false)
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
 
-      {loading && (
+      {(loading || demoLoading) && (
         <div className="h-0.5 bg-stone-900 animate-pulse rounded" />
       )}
 
@@ -121,7 +144,7 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
 
       <Button
         type="submit"
-        disabled={loading}
+        disabled={loading || demoLoading}
         className={`w-full h-11 bg-stone-900 hover:bg-stone-800 text-white
                     font-medium tracking-wide transition-all duration-150
                     flex items-center justify-center gap-2 disabled:opacity-60
@@ -144,6 +167,31 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
           Create one free
         </button>
       </p>
+
+      {/* Demo login */}
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-stone-200" />
+        </div>
+        <div className="relative flex justify-center">
+          <span className="bg-white px-3 text-xs text-stone-400">or</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleDemoLogin}
+        disabled={loading || demoLoading}
+        className="w-full h-10 rounded-lg border border-stone-200 bg-white
+                   text-sm text-stone-500 hover:text-stone-900 hover:bg-stone-50
+                   transition-colors active:scale-95 duration-100
+                   flex items-center justify-center gap-2 disabled:opacity-60"
+      >
+        {demoLoading
+          ? <><Loader2 className="h-4 w-4 animate-spin" /> Loading demo...</>
+          : 'Try demo account →'
+        }
+      </button>
 
     </form>
   )
