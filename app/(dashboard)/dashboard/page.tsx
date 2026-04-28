@@ -112,14 +112,13 @@ export default async function DashboardPage({
                         justify-between">
 
           {/* Logo */}
-          <NavLinkWithLoading
+          <Link
             href="/dashboard"
             className="text-stone-900 text-xl font-bold"
             style={displayFont}
-            spinnerSize="h-5 w-5"
           >
             Billr
-          </NavLinkWithLoading>
+          </Link>
 
           <div className="flex items-center gap-3">
 
