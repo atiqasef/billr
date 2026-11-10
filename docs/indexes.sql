@@ -1,6 +1,5 @@
--- Performance indexes for Billr hot paths.
--- Do NOT auto-apply from the app. Run manually when ready.
--- Column names match lib/db/schema.ts.
+-- Optional indexes. Run these yourself when you want them.
+-- The app does not apply this file. Column names match lib/db/schema.ts.
 
 CREATE INDEX IF NOT EXISTS invoices_user_id_idx
   ON invoices (user_id);

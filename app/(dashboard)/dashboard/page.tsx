@@ -125,7 +125,7 @@ export default async function DashboardPage({
 
           <div className="flex items-center gap-3">
 
-            {/* + New Invoice — primary CTA, always visible */}
+            {/* New invoice */}
             <NavLinkWithLoading
               href="/invoice/new"
               className="flex items-center gap-1.5 bg-stone-900 hover:bg-stone-800
