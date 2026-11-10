@@ -1,3 +1,6 @@
+// Not connected: Billr runs in demo mode with mockParseInvoice only.
+// No OPENAI_API_KEY is required at runtime; keep this helper for a
+// future wired parser without adding cost or a paid API today.
 import OpenAI from 'openai'
 
 const openai = new OpenAI({
