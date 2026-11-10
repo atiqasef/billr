@@ -1,3 +1,5 @@
+import { escapeHtml } from './escape'
+
 type InvoiceEmailData = {
   invoiceNumber: string
   clientName:    string
@@ -137,13 +139,26 @@ const SYMBOLS: Record<string, string> = {
   USD: '$', EUR: '€', GBP: '£', BDT: '৳',
 }
 
+function safeFields(d: InvoiceEmailData) {
+  return {
+    invoiceNumber: escapeHtml(d.invoiceNumber),
+    clientName:    escapeHtml(d.clientName),
+    senderName:    escapeHtml(d.senderName),
+    dueDate:       escapeHtml(d.dueDate),
+    invoiceUrl:    escapeHtml(d.invoiceUrl),
+    notes:         d.notes ? escapeHtml(d.notes) : null,
+    totalDisplay:  escapeHtml(parseFloat(d.total).toFixed(2)),
+  }
+}
+
 export function invoiceSentTemplate(d: InvoiceEmailData): string {
   const sym = SYMBOLS[d.currency] ?? '$'
+  const s = safeFields(d)
   return base(`
     <div class="body">
       <p class="label">Invoice from</p>
       <p class="value" style="font-size:16px;font-weight:700;
-         margin-bottom:20px;">${d.senderName}</p>
+         margin-bottom:20px;">${s.senderName}</p>
 
       <div class="divider"></div>
 
@@ -152,34 +167,34 @@ export function invoiceSentTemplate(d: InvoiceEmailData): string {
         <div>
           <p class="label">Invoice</p>
           <p class="value" style="font-family:monospace;font-weight:600;">
-            ${d.invoiceNumber}
+            ${s.invoiceNumber}
           </p>
         </div>
         <div>
           <p class="label">Due date</p>
-          <p class="value">${d.dueDate}</p>
+          <p class="value">${s.dueDate}</p>
         </div>
       </div>
 
       <div class="total-box">
         <span class="total-label">Amount due</span>
-        <span class="total-amount">${sym}${parseFloat(d.total).toFixed(2)}</span>
+        <span class="total-amount">${sym}${s.totalDisplay}</span>
       </div>
 
-      ${d.notes
-        ? `<div class="note">${d.notes}</div>`
+      ${s.notes
+        ? `<div class="note">${s.notes}</div>`
         : ''
       }
 
-      <a href="${d.invoiceUrl}" class="cta">
+      <a href="${s.invoiceUrl}" class="cta">
         View Invoice &amp; Pay →
       </a>
 
       <p style="font-size:12px;font-family:'Helvetica Neue',sans-serif;
                 color:#A8A29E;text-align:center;margin-top:16px;">
         Having trouble with the button?
-        <a href="${d.invoiceUrl}"
-           style="color:#78716C;">${d.invoiceUrl}</a>
+        <a href="${s.invoiceUrl}"
+           style="color:#78716C;">${s.invoiceUrl}</a>
       </p>
     </div>
   `)
@@ -187,6 +202,7 @@ export function invoiceSentTemplate(d: InvoiceEmailData): string {
 
 export function paymentConfirmationTemplate(d: InvoiceEmailData): string {
   const sym = SYMBOLS[d.currency] ?? '$'
+  const s = safeFields(d)
   return base(`
     <div class="body">
       <p style="font-size:28px;text-align:center;margin-bottom:8px;">✓</p>
@@ -194,7 +210,7 @@ export function paymentConfirmationTemplate(d: InvoiceEmailData): string {
                  color:#1C1917;">Payment confirmed</h2>
       <p style="font-size:14px;text-align:center;color:#78716C;
                 font-family:'Helvetica Neue',sans-serif;margin-bottom:24px;">
-        ${d.senderName} has marked this invoice as paid.
+        ${s.senderName} has marked this invoice as paid.
       </p>
 
       <div class="divider"></div>
@@ -203,13 +219,13 @@ export function paymentConfirmationTemplate(d: InvoiceEmailData): string {
         <div>
           <p class="label">Invoice</p>
           <p class="value" style="font-family:monospace;font-weight:600;">
-            ${d.invoiceNumber}
+            ${s.invoiceNumber}
           </p>
         </div>
         <div>
           <p class="label">Amount</p>
           <p class="value" style="font-weight:700;">
-            ${sym}${parseFloat(d.total).toFixed(2)}
+            ${sym}${s.totalDisplay}
           </p>
         </div>
       </div>
@@ -222,7 +238,7 @@ export function paymentConfirmationTemplate(d: InvoiceEmailData): string {
         for your records.
       </p>
 
-      <a href="${d.invoiceUrl}" class="cta">
+      <a href="${s.invoiceUrl}" class="cta">
         View Invoice
       </a>
     </div>
