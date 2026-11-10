@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getPublicInvoiceData } from '@/lib/invoice-data'
+import { getSession } from '@/lib/session'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { DownloadButton } from '@/components/download-button'
@@ -36,7 +37,10 @@ function isOverdue(dueDate: Date | string, status: string): boolean {
 
 export default async function PublicInvoicePage({ params }: Props) {
   const { id } = await params
-  const data = await getPublicInvoiceData(id)
+  const session = await getSession()
+  const data = await getPublicInvoiceData(id, {
+    viewerUserId: session?.user.id ?? null,
+  })
 
   if (!data) notFound()
 

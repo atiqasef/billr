@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { getPublicInvoiceData } from '@/lib/invoice-data'
+import { getSession } from '@/lib/session'
 import { InvoicePDF } from '@/lib/pdf/invoice-template'
 import React from 'react'
 
@@ -9,7 +10,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params
-  const data = await getPublicInvoiceData(id)
+  const session = await getSession()
+  const data = await getPublicInvoiceData(id, {
+    viewerUserId: session?.user.id ?? null,
+  })
 
   if (!data) {
     return Response.json({ error: 'Invoice not found' }, { status: 404 })
