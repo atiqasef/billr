@@ -27,6 +27,8 @@ export const users = pgTable('users', {
   email:         text('email').notNull().unique(),
   name:          text('name').notNull(),
   businessName:  text('business_name'),
+  address:       text('address'),
+  taxBin:        text('tax_bin'),
   payoneerEmail: text('payoneer_email'),
   wiseHandle:    text('wise_handle'),
   bkashNumber:   text('bkash_number'),
