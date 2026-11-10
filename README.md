@@ -1,89 +1,57 @@
 # Billr
 
-Billr is a small invoice app for freelancers. You can create invoices by hand or from a short text prompt (demo rule-based parser, not a live AI model), add Bangladesh Mushak-6.3 VAT when needed, download a PDF, and email the client a shareable link.
+I built this for freelancers who need simple invoices — especially folks in Bangladesh who want Mushak-6.3 VAT on the PDF.
+
+Live: https://billr-woad.vercel.app
+
+Demo login: `demo@billr.app` / `demo123456`  
+(The demo user can browse. Settings, edits, deletes, and status changes are blocked server-side.)
 
 ## Stack
 
-Versions from `package.json`:
-
-- Next.js 16.2.4 (App Router) and React 19.2.4
-- Neon Postgres via `@neondatabase/serverless` and Drizzle ORM 0.45
-- Better Auth 1.6 for email/password sessions
-- Resend for email
+- Next.js 16.2.4 (App Router), React 19.2.4
+- Neon Postgres (`@neondatabase/serverless` + Drizzle ORM 0.45, neon-http driver)
+- Better Auth 1.6 (email/password)
+- Resend for invoice emails
 - `@react-pdf/renderer` for PDFs
-- Zod + React Hook Form for validation
-- Tailwind CSS 4 + shadcn-style UI components
+- Zod + React Hook Form
+- Tailwind CSS 4
 
-## Local setup
-
-1. Copy env vars:
+## Run locally
 
 ```bash
 cp .env.example .env.local
-```
-
-2. Fill in `.env.local` (see below).
-
-3. Install and run:
-
-```bash
+# fill in the values — see below
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Then open http://localhost:3000.
 
-Other scripts: `npm run build`, `npm start`, `npm run lint`.
+Scripts that exist: `npm run build`, `npm start`, `npm run lint`.
 
-## Environment variables
+Schema is in `lib/db/schema.ts`. After schema changes you can run `npx drizzle-kit generate`. Apply SQL yourself (Neon SQL editor or similar). There is also `docs/indexes.sql` if you want optional performance indexes — the app does not run that file for you.
 
-These are read from the app/scripts (also listed in `.env.example`):
+## Env vars
 
-| Variable | Purpose |
+Copy from `.env.example`:
+
+| Variable | What it's for |
 | --- | --- |
 | `DATABASE_URL` | Neon Postgres URL |
 | `NEXT_PUBLIC_APP_URL` | Public site URL (auth client + invoice links) |
 | `RESEND_API_KEY` | Resend API key |
 | `RESEND_FROM_EMAIL` | From address for invoice emails |
-| `OPENAI_API_KEY` | Optional. Present for a future real parser; live app uses the mock demo parser |
-| `SEED_SECRET` | Shared secret for `POST /api/seed-demo` (`x-seed-secret` header) |
+| `OPENAI_API_KEY` | Optional. Unused at runtime; an unwired OpenAI helper exists in `lib/ai` |
+| `SEED_SECRET` | Protects `POST /api/seed-demo` (`x-seed-secret` header) |
 
-Better Auth also expects a server secret such as `BETTER_AUTH_SECRET` in the environment (library default; not referenced directly in app code).
+Better Auth also needs `BETTER_AUTH_SECRET` in the environment (library default; not listed in `.env.example`).
 
-## Database and migrations
+To seed the demo user into an empty DB: `POST /api/seed-demo` with that secret header (idempotent if the user already exists), or use `scripts/seed.ts` / `scripts/create-demo-prod.ts` when you have a DB connection.
 
-Schema lives in `lib/db/schema.ts`. Drizzle Kit config is `drizzle.config.ts`. SQL migrations are under `drizzle/`.
+## Known limitations
 
-Generate migrations after schema changes:
-
-```bash
-npx drizzle-kit generate
-```
-
-Apply them with your usual Postgres workflow (for example Neon SQL Editor or `drizzle-kit migrate`). Prefer additive changes only in production.
-
-## AI parsing (demo mode)
-
-Invoice text fill uses `mockParseInvoice` in `lib/ai/parse-invoice.ts` via `POST /api/ai/parse-invoice`. It is a small rule-based demo (amounts, due dates, a few keywords), not a live model, and needs no API key. An unwired OpenAI helper (`parseInvoicePrompt`) sits in the same file for later; to plug in a real model, call that helper from the route instead of the mock and set `OPENAI_API_KEY`.
-
-## Demo account
-
-There is a seeded demo user:
-
-- Email: `demo@billr.app`
-- Password: `demo123456`
-
-The login page has a "Try demo account" button. Demo settings are read-only on the server (`DEMO_READ_ONLY`).
-
-To seed the demo user in an empty database, call `POST /api/seed-demo` with header `x-seed-secret: <SEED_SECRET>`. The route is idempotent if the demo user already exists. Prefer the scripts in `scripts/` for local/prod seeding when you have a direct DB connection.
-
-## Main routes
-
-- `/` — landing
-- `/login` — sign in / sign up
-- `/dashboard` — invoice list
-- `/invoice/new` — create invoice
-- `/invoice/[id]` — owner detail
-- `/invoice/[id]/view` — public client view
-- `/settings` — profile and payment methods
-- `/upgrade` — Pro upgrade instructions
+- **Text fill is a demo.** The “describe your invoice” box uses a small rule-based parser (`mockParseInvoice`). It is not a live AI model and needs no API key.
+- **Free plan:** 5 invoices per calendar month. Pro ($3/mo) is unlimited; upgrade is manual (Payoneer + email) — there is no Stripe or automated billing. Someone flips `users.plan` in the DB.
+- **Payment methods are display-only.** Payoneer, Wise, and bKash details from settings are printed on the invoice/PDF. The app does not collect or process payments.
+- **Email** goes through Resend when you hit send. Configure `RESEND_*` or it will fail.

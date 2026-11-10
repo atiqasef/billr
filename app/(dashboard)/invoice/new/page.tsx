@@ -362,7 +362,7 @@ function NewInvoicePage() {
           </h1>
         </div>
 
-        {/* ── AI Chat Input (create only) ───────────────────── */}
+        {/* Text-fill demo (create only) */}
         {!isEdit && (
         <div className="mb-8">
           <ChatInput
