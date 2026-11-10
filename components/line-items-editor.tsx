@@ -4,14 +4,13 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import { useEffect } from 'react'
 import { Trash2, Plus } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { createId } from '@paralleldrive/cuid2'
 import { calcLineAmount, calcSubtotal, calcVat, calcTotal } from '@/lib/invoice-calc'
 import { CURRENCY_SYMBOLS } from '@/lib/types/invoice'
 import type { InvoiceFormValues } from '@/lib/types/invoice'
 
 export function LineItemsEditor() {
-  const { control, register, setValue, watch,
+  const { control, register, setValue,
           formState: { errors } } = useFormContext<InvoiceFormValues>()
 
   const { fields, append, remove } = useFieldArray({
@@ -25,6 +24,9 @@ export function LineItemsEditor() {
   const vatRate      = useWatch({ control, name: 'vatRate' })
   const sym          = CURRENCY_SYMBOLS[currency] ?? '$'
 
+  const lineItemKey =
+    lineItems?.map(i => `${i.quantity}:${i.unitPrice}`).join('|') ?? ''
+
   // Recompute amounts whenever quantity or unitPrice changes
   useEffect(() => {
     lineItems?.forEach((item, idx) => {
@@ -33,7 +35,7 @@ export function LineItemsEditor() {
         setValue(`lineItems.${idx}.amount`, computed, { shouldDirty: false })
       }
     })
-  }, [lineItems?.map(i => `${i.quantity}:${i.unitPrice}`).join('|')])
+  }, [lineItemKey, lineItems, setValue])
 
   const subtotal  = calcSubtotal(lineItems ?? [])
   const vatAmount = mushakEnabled ? calcVat(subtotal, vatRate) : '0.00'

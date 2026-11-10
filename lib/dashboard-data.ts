@@ -1,6 +1,6 @@
 import { db } from './db'
-import { invoices, clients, users } from './db/schema'
-import { eq, and, lt, gte, count } from 'drizzle-orm'
+import { invoices, users } from './db/schema'
+import { eq, and, lt } from 'drizzle-orm'
 
 export type InvoiceWithClient = {
   id:            string
@@ -76,8 +76,8 @@ export async function getDashboardData(userId: string): Promise<{
     dueDate:       row.dueDate,
     createdAt:     row.createdAt!,
     client: {
-      name:  (row as any).client?.name  ?? 'Unknown',
-      email: (row as any).client?.email ?? '',
+      name:  row.client?.name  ?? 'Unknown',
+      email: row.client?.email ?? '',
     },
   }))
 
@@ -89,7 +89,7 @@ export async function getDashboardData(userId: string): Promise<{
       overdueCount,
       invoicesThisMonth,
     },
-    plan: (user as any)?.plan ?? 'free',
+    plan: user?.plan ?? 'free',
   }
 }
 

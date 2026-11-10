@@ -234,7 +234,7 @@ function NewInvoicePage() {
 
     // Line items
     if (data.lineItems && data.lineItems.length > 0) {
-      const mapped = data.lineItems.map((item, i) => ({
+      const mapped = data.lineItems.map((item) => ({
         id:          createId(),
         description: item.description,
         quantity:    String(item.quantity),

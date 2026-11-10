@@ -170,7 +170,7 @@ async function checkBillingLimit(userId: string) {
   const user = await db.query.users.findFirst({
     where: eq(users.id, userId),
   })
-  if ((user as any)?.plan === 'pro') return { canCreate: true, count: 0 }
+  if (user?.plan === 'pro') return { canCreate: true, count: 0 }
 
   const result = await db
     .select({ count: count() })

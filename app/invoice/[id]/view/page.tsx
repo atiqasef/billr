@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPublicInvoiceData } from '@/lib/invoice-data'
 import { getSession } from '@/lib/session'
@@ -271,10 +272,12 @@ export default async function PublicInvoicePage({ params }: Props) {
             <p className="text-xs text-stone-400">
               {invoice.invoiceNumber} · {client.name}
             </p>
-            <a href="/"
+            <Link
+              href="/"
               className="text-xs text-stone-400 hover:text-stone-600 transition-colors"
-            
-              >Made with Billr</a>
+            >
+              Made with Billr
+            </Link>
               
           
           </div>

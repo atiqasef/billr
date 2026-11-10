@@ -11,15 +11,13 @@ export const metadata: Metadata = {
 import { InvoiceRow } from '@/components/invoice-row'
 import { EmptyInvoices } from '@/components/empty-invoices'
 import { FreeTierBar } from '@/components/free-tier-bar'
-import { StatusBadge } from '@/components/status-badge'
 import { SignOutButton } from '@/components/sign-out-button'
-import { CURRENCY_SYMBOLS } from '@/lib/types/invoice'
 import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuTrigger, DropdownMenuSeparator,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { Plus, User, Settings, ChevronDown } from 'lucide-react'
+import { Plus, Settings, ChevronDown } from 'lucide-react'
 
 const displayFont = { fontFamily: 'var(--font-display)' }
 
