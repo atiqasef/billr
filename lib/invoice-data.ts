@@ -10,12 +10,20 @@ export type PublicInvoiceData = {
 }
 
 export async function getPublicInvoiceData(
-  invoiceId: string
+  invoiceId: string,
+  opts?: { viewerUserId?: string | null }
 ): Promise<PublicInvoiceData | null> {
   const invoice = await db.query.invoices.findFirst({
     where: eq(invoices.id, invoiceId),
   })
   if (!invoice) return null
+
+  // Draft invoices are private unless the owner is viewing
+  if (invoice.status === 'draft') {
+    if (!opts?.viewerUserId || opts.viewerUserId !== invoice.userId) {
+      return null
+    }
+  }
 
   const [client, user, items] = await Promise.all([
     db.query.clients.findFirst({ where: eq(clients.id, invoice.clientId) }),

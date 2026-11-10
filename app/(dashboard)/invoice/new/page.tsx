@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useState, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm, FormProvider, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { invoiceFormSchema } from '@/lib/validations'
@@ -71,13 +71,13 @@ function Field({
   )
 }
 
-function TopBar() {
+function TopBar({ title, backHref }: { title: string; backHref: string }) {
   const router = useRouter()
   const [going, setGoing] = useState(false)
 
   function handleBack() {
     setGoing(true)
-    router.push('/dashboard')
+    router.push(backHref)
   }
 
   return (
@@ -95,18 +95,31 @@ function TopBar() {
             : <ArrowLeft className="h-5 w-5" />
           }
         </button>
-        <span className="text-sm font-medium text-stone-700">New Invoice</span>
+        <span className="text-sm font-medium text-stone-700">{title}</span>
       </div>
     </div>
   )
 }
 
-export default function NewInvoicePage() {
+function toDateInput(value: string | Date | null | undefined): string {
+  if (!value) return todayISO()
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return todayISO()
+  return d.toISOString().split('T')[0]
+}
+
+function NewInvoicePage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const editId = searchParams.get('edit')
+  const isEdit = Boolean(editId)
+
   const [submitError,  setSubmitError]  = useState('')
   const [aiError,      setAiError]      = useState('')
   const [aiSuccess,    setAiSuccess]    = useState(false)
   const [saving,       setSaving]       = useState(false)
+  const [loadingEdit,  setLoadingEdit]  = useState(isEdit)
+  const [loadError,    setLoadError]    = useState('')
   const [upgradeData,  setUpgradeData]  = useState <
     { show: boolean; used: number } | null
   >(null)
@@ -131,9 +144,70 @@ export default function NewInvoicePage() {
     register,
     handleSubmit,
     setValue,
+    reset,
     watch,
     formState: { errors },
   } = methods
+
+  useEffect(() => {
+    if (!editId) {
+      setLoadingEdit(false)
+      return
+    }
+
+    let cancelled = false
+    async function load() {
+      setLoadingEdit(true)
+      setLoadError('')
+      try {
+        const res  = await fetch(`/api/invoices/${editId}`)
+        const json = await res.json()
+        if (!res.ok) {
+          if (!cancelled) {
+            setLoadError(json.message ?? json.error ?? 'Could not load invoice.')
+          }
+          return
+        }
+        if (json.invoice?.status === 'paid') {
+          if (!cancelled) {
+            setLoadError('Paid invoices cannot be edited.')
+          }
+          return
+        }
+        if (!cancelled) {
+          reset({
+            clientName:    json.client?.name ?? '',
+            clientEmail:   json.client?.email ?? '',
+            currency:      json.invoice?.currency ?? 'USD',
+            issueDate:     toDateInput(json.invoice?.issueDate),
+            dueDate:       toDateInput(json.invoice?.dueDate),
+            mushakEnabled: Boolean(json.invoice?.mushakEnabled),
+            vatRate:       json.invoice?.vatRate ?? '15.00',
+            notes:         json.invoice?.notes ?? '',
+            lineItems:     (json.items ?? []).map((item: {
+              id: string
+              description: string
+              quantity: string
+              unitPrice: string
+              amount: string
+            }) => ({
+              id:          item.id || createId(),
+              description: item.description,
+              quantity:    String(item.quantity),
+              unitPrice:   String(item.unitPrice),
+              amount:      String(item.amount),
+            })),
+          })
+        }
+      } catch {
+        if (!cancelled) setLoadError('Network error — check your connection.')
+      } finally {
+        if (!cancelled) setLoadingEdit(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [editId, reset])
 
   const currency      = watch('currency')
   const mushakEnabled = watch('mushakEnabled')
@@ -186,11 +260,14 @@ export default function NewInvoicePage() {
     setSubmitError('')
     setSaving(true)
     try {
-      const res = await fetch('/api/invoices', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(data),
-      })
+      const res = await fetch(
+        isEdit ? `/api/invoices/${editId}` : '/api/invoices',
+        {
+          method:  isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify(data),
+        },
+      )
       const json = await res.json()
 
       if (res.status === 403 && json.error === 'FREE_TIER_LIMIT') {
@@ -198,12 +275,23 @@ export default function NewInvoicePage() {
         setSaving(false)
         return
       }
-      if (!res.ok) {
-        setSubmitError(json.error ?? 'Failed to save invoice.')
+      if (res.status === 403 && json.error === 'DEMO_READ_ONLY') {
+        setSubmitError(json.message ?? 'Demo account cannot save invoices.')
         setSaving(false)
         return
       }
-      router.push(`/invoice/${json.invoiceId}`)
+      if (res.status === 409) {
+        setSubmitError(json.message ?? 'This invoice cannot be edited.')
+        setSaving(false)
+        return
+      }
+      if (!res.ok) {
+        const firstIssue = json.issues?.[0]?.message
+        setSubmitError(firstIssue ?? json.message ?? json.error ?? 'Failed to save invoice.')
+        setSaving(false)
+        return
+      }
+      router.push(`/invoice/${json.invoiceId ?? editId}`)
       // saving stays true — spinner persists through redirect
     } catch {
       setSubmitError('Network error — check your connection.')
@@ -211,29 +299,63 @@ export default function NewInvoicePage() {
     }
   }
 
+  const pageTitle = isEdit ? 'Edit Invoice' : 'New Invoice'
+  const backHref  = isEdit && editId ? `/invoice/${editId}` : '/dashboard'
+
   if (upgradeData?.show) {
     return (
       <div className="min-h-screen bg-stone-50">
-        <TopBar />
+        <TopBar title={pageTitle} backHref={backHref} />
         <UpgradeWall used={upgradeData.used} />
+      </div>
+    )
+  }
+
+  if (loadingEdit) {
+    return (
+      <div className="min-h-screen bg-stone-50">
+        <TopBar title={pageTitle} backHref={backHref} />
+        <div className="flex items-center justify-center py-24 text-stone-400 gap-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading invoice…</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-stone-50">
+        <TopBar title={pageTitle} backHref={backHref} />
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center space-y-4">
+          <p className="text-sm text-red-600">{loadError}</p>
+          <Button
+            variant="outline"
+            onClick={() => router.push(backHref)}
+            className="border-stone-300"
+          >
+            Go back
+          </Button>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="min-h-screen bg-stone-50">
-      <TopBar />
+      <TopBar title={pageTitle} backHref={backHref} />
 
       <main className="mx-auto max-w-2xl px-4 pb-32 pt-8">
 
         {/* Page title */}
         <div className="mb-6">
           <h1 className="text-3xl text-stone-900" style={displayFont}>
-            New Invoice
+            {pageTitle}
           </h1>
         </div>
 
-        {/* ── AI Chat Input ─────────────────────────────────── */}
+        {/* ── AI Chat Input (create only) ───────────────────── */}
+        {!isEdit && (
         <div className="mb-8">
           <ChatInput
             onParsed={handleAIParsed}
@@ -261,6 +383,7 @@ export default function NewInvoicePage() {
             </div>
           )}
         </div>
+        )}
 
         {/* ── Manual Form ───────────────────────────────────── */}
         <FormProvider {...methods}>
@@ -464,7 +587,7 @@ export default function NewInvoicePage() {
             >
               {saving
                 ? <><Loader2 className="h-4 w-4 animate-spin" />Saving...</>
-                : <><Save className="h-4 w-4" />Save Invoice</>
+                : <><Save className="h-4 w-4" />{isEdit ? 'Save Changes' : 'Save Invoice'}</>
               }
             </Button>
           </div>
@@ -472,5 +595,20 @@ export default function NewInvoicePage() {
       </div>
 
     </div>
+  )
+}
+
+export default function NewInvoicePageSuspense() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-stone-50 flex items-center justify-center text-stone-400 gap-2">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">Loading…</span>
+        </div>
+      }
+    >
+      <NewInvoicePage />
+    </Suspense>
   )
 }
