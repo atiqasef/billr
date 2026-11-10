@@ -37,7 +37,7 @@ export function mapResendSendError(error: ResendLikeError): string {
     lower.includes('testing emails to your own') ||
     (lower.includes('test') && lower.includes('own email'))
   ) {
-    return "Resend is in test mode, it can only send to the account owner's email"
+    return 'Email sending is turned off in this demo. You can still copy the invoice link or download the PDF.'
   }
 
   if (
