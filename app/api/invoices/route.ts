@@ -1,13 +1,17 @@
 import { getSession } from '@/lib/session'
 import { db } from '@/lib/db'
 import { invoices, clients, lineItems, users } from '@/lib/db/schema'
-import { eq, and } from 'drizzle-orm'
+import { eq, and, count, lt, gte } from 'drizzle-orm'
 import { calcSubtotal, calcVat, calcTotal } from '@/lib/invoice-calc'
 import { ensureUserProfile } from '@/lib/ensure-user-profile'
 import { createId } from '@paralleldrive/cuid2'
+import { invoiceFormSchema } from '@/lib/validations'
+import { z } from 'zod'
 
-// Install cuid2 if not already:
-// npm install @paralleldrive/cuid2
+const createInvoiceBodySchema = invoiceFormSchema.extend({
+  aiGenerated: z.boolean().optional(),
+  aiRawPrompt: z.string().max(500).nullable().optional(),
+})
 
 export async function POST(req: Request) {
   const session = await getSession()
@@ -18,7 +22,31 @@ export async function POST(req: Request) {
   // Ensure profile row exists (handles first-ever invoice creation)
   await ensureUserProfile(userId, session.user.name, session.user.email)
 
-  const body = await req.json()
+  let rawBody: unknown
+  try {
+    rawBody = await req.json()
+  } catch {
+    return Response.json(
+      { error: 'VALIDATION_ERROR', message: 'Invalid JSON body' },
+      { status: 400 }
+    )
+  }
+
+  const parsed = createInvoiceBodySchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return Response.json(
+      {
+        error:   'VALIDATION_ERROR',
+        message: 'Invalid invoice data',
+        issues:  parsed.error.issues.map(i => ({
+          path:    i.path.join('.'),
+          message: i.message,
+        })),
+      },
+      { status: 400 }
+    )
+  }
+
   const {
     clientName,
     clientEmail,
@@ -31,7 +59,7 @@ export async function POST(req: Request) {
     notes,
     aiGenerated,
     aiRawPrompt,
-  } = body
+  } = parsed.data
 
   // ── Billing gate ───────────────────────────────────────────
   const { canCreate, count: usedCount } = await checkBillingLimit(userId)
@@ -60,8 +88,8 @@ export async function POST(req: Request) {
     client = newClient
   }
 
-  // ── Calculate totals ───────────────────────────────────────
-  const computedItems = items.map((item: any) => ({
+  // ── Calculate totals on the server — never trust client amounts ──
+  const computedItems = items.map((item) => ({
     ...item,
     amount: (parseFloat(item.quantity) * parseFloat(item.unitPrice)).toFixed(2),
   }))
@@ -102,7 +130,7 @@ export async function POST(req: Request) {
   })
 
   await db.insert(lineItems).values(
-    computedItems.map((item: any, idx: number) => ({
+    computedItems.map((item, idx) => ({
       id:          createId(),
       invoiceId,
       description: item.description,
@@ -133,8 +161,6 @@ export async function GET() {
 }
 
 // ── Helpers ────────────────────────────────────────────────────
-
-import { count, lt } from 'drizzle-orm'
 
 async function checkBillingLimit(userId: string) {
   const now          = new Date()
@@ -172,6 +198,3 @@ async function markOverdueInvoices(userId: string) {
       )
     )
 }
-
-// Add to imports at top:
-import { gte } from 'drizzle-orm'
