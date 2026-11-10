@@ -90,22 +90,70 @@ export async function parseInvoicePrompt(
   return parsed
 }
 
+export const MOCK_PARSE_HINT =
+  'Example: Invoice John $500 for web design, due in 14 days'
+
+const AMOUNT_RE =
+  /(?:\$|£|€|৳|usd|eur|gbp|bdt)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:usd|eur|gbp|bdt|dollars?)/i
+
+/** Demo rule-based parser. Throws on empty or unreadable input. */
 export function mockParseInvoice(prompt: string): ParsedInvoice {
+  const text = (prompt ?? '').trim()
+  if (!text) {
+    throw new Error(
+      `Couldn't read that, try the example format. ${MOCK_PARSE_HINT}`,
+    )
+  }
+
+  const lower = text.toLowerCase()
+  const amountMatch = text.match(AMOUNT_RE)
+  const hasInvoiceWord =
+    /\b(invoice|bill|charge|pay)\b/i.test(text) ||
+    /\bfor\b/i.test(text)
+
+  if (!amountMatch || !hasInvoiceWord) {
+    throw new Error(
+      `Couldn't read that, try the example format. ${MOCK_PARSE_HINT}`,
+    )
+  }
+
+  const rawAmount = (amountMatch[1] || amountMatch[2] || '500').replace(/,/g, '')
+  const unitPrice = Number.parseFloat(rawAmount)
+  if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+    throw new Error(
+      `Couldn't read that, try the example format. ${MOCK_PARSE_HINT}`,
+    )
+  }
+
+  let currency: ParsedInvoice['currency'] = 'USD'
+  if (/£|\bgbp\b/i.test(text)) currency = 'GBP'
+  else if (/€|\beur\b/i.test(text)) currency = 'EUR'
+  else if (/৳|\bbdt\b/i.test(text)) currency = 'BDT'
+
+  const dueMatch = lower.match(/due in\s+(\d+)\s*days?/)
+  const dueInDays = dueMatch ? Number(dueMatch[1]) : 14
+
+  const nameMatch = text.match(
+    /\b(?:invoice|bill)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/,
+  )
+
   return {
-    clientName:    'John Smith',
-    clientEmail:   'john@example.com',
-    currency:      'USD',
-    dueInDays:     14,
+    clientName:  nameMatch?.[1] ?? 'John Smith',
+    clientEmail: 'john@example.com',
+    currency,
+    dueInDays: Number.isFinite(dueInDays) && dueInDays > 0 ? dueInDays : 14,
     lineItems: [{
-      description: prompt.includes('logo')
+      description: lower.includes('logo')
         ? 'Logo Design'
-        : prompt.includes('web')
+        : lower.includes('web')
         ? 'Web Development'
+        : lower.includes('copy')
+        ? 'Copywriting'
         : 'Freelance Services',
       quantity:  1,
-      unitPrice: '500.00',
+      unitPrice: unitPrice.toFixed(2),
     }],
-    mushakEnabled: prompt.toLowerCase().includes('vat'),
+    mushakEnabled: /\b(vat|tax|mushak)\b/i.test(text),
     notes: null,
   }
 }

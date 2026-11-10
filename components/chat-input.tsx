@@ -30,7 +30,7 @@ export function ChatInput({ onParsed, onError }: Props) {
       })
       const json = await res.json()
       if (!res.ok) {
-        onError(json.error ?? 'Something went wrong.')
+        onError(json.message ?? json.error ?? 'Something went wrong.')
         return
       }
       onParsed(json.data)
@@ -68,12 +68,16 @@ export function ChatInput({ onParsed, onError }: Props) {
         </div>
       </div>
 
+      <p className="text-xs text-stone-500">
+        Example it understands: Invoice John $500 for web design, due in 14 days
+      </p>
+
       {/* Input */}
       <div className="relative">
         <textarea
           value={prompt}
           onChange={e => setPrompt(e.target.value)}
-          placeholder='e.g. "Invoice John $500 for web design, due in 14 days, add VAT"'
+          placeholder='e.g. "Invoice John $500 for web design, due in 14 days"'
           rows={3}
           className="w-full resize-none rounded-xl border border-stone-200
                      bg-stone-50 px-4 py-3 pr-12 text-sm text-stone-900
