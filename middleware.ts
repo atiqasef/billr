@@ -5,6 +5,7 @@ import { auth } from './lib/auth'
 const PROTECTED_PATHS = [
   /^\/dashboard(\/|$)/,
   /^\/upgrade(\/|$)/,
+  /^\/settings(\/|$)/,
   /^\/invoice\/[^/]+$/,
 ]
 

@@ -48,3 +48,15 @@ export const invoiceFormSchema = z.object({
 })
 
 export type InvoiceFormSchema = z.infer<typeof invoiceFormSchema>
+
+export const settingsFormSchema = z.object({
+  name:          z.string().min(2, 'Name must be at least 2 characters').max(60),
+  businessName:  z.string().max(120),
+  address:       z.string().max(300),
+  taxBin:        z.string().max(50),
+  payoneerEmail: z.string().max(120),
+  wiseHandle:    z.string().max(120),
+  bkashNumber:   z.string().max(40),
+})
+
+export type SettingsFormSchema = z.infer<typeof settingsFormSchema>
