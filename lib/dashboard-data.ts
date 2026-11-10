@@ -17,10 +17,29 @@ export type InvoiceWithClient = {
 }
 
 export type DashboardStats = {
-  outstanding:      string   // sum of sent+overdue totals
-  paidThisMonth:    string   // sum of paid totals this month
-  overdueCount:     number
-  invoicesThisMonth: number  // for free tier display
+  /** Per-currency totals, e.g. "USD 1,200.00 · EUR 300.00" */
+  outstanding:       string
+  paidThisMonth:     string
+  overdueCount:      number
+  invoicesThisMonth: number
+}
+
+function formatCurrencyTotals(totals: Record<string, number>): string {
+  const entries = Object.entries(totals)
+    .filter(([, amount]) => amount > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+
+  if (entries.length === 0) return '—'
+
+  return entries
+    .map(([currency, amount]) => {
+      const formatted = amount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+      return `${currency} ${formatted}`
+    })
+    .join(' · ')
 }
 
 export async function getDashboardData(userId: string): Promise<{
@@ -45,25 +64,27 @@ export async function getDashboardData(userId: string): Promise<{
   const now          = new Date()
   const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 
-  let outstanding   = 0
-  let paidThisMonth = 0
+  const outstandingByCurrency: Record<string, number> = {}
+  const paidByCurrency: Record<string, number> = {}
   let overdueCount  = 0
   let invoicesThisMonth = 0
 
   for (const inv of rows) {
     const total = parseFloat(inv.total)
+    const currency = inv.currency ?? 'USD'
     const createdAt = new Date(inv.createdAt!)
 
     if (createdAt >= firstOfMonth) invoicesThisMonth++
 
     if (inv.status === 'sent' || inv.status === 'overdue') {
-      outstanding += total
+      outstandingByCurrency[currency] =
+        (outstandingByCurrency[currency] ?? 0) + total
     }
     if (inv.status === 'overdue') {
       overdueCount++
     }
-    if (inv.status === 'paid' && new Date(inv.paidAt!) >= firstOfMonth) {
-      paidThisMonth += total
+    if (inv.status === 'paid' && inv.paidAt && new Date(inv.paidAt) >= firstOfMonth) {
+      paidByCurrency[currency] = (paidByCurrency[currency] ?? 0) + total
     }
   }
 
@@ -84,8 +105,8 @@ export async function getDashboardData(userId: string): Promise<{
   return {
     invoices: formatted,
     stats: {
-      outstanding:      outstanding.toFixed(2),
-      paidThisMonth:    paidThisMonth.toFixed(2),
+      outstanding:      formatCurrencyTotals(outstandingByCurrency),
+      paidThisMonth:    formatCurrencyTotals(paidByCurrency),
       overdueCount,
       invoicesThisMonth,
     },

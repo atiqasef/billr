@@ -67,7 +67,7 @@ function StatCard({
                     tracking-widest mb-2">
         {label}
       </p>
-      <p className={`text-2xl font-bold tabular-nums ${valueColor}`}
+      <p className={`text-xl sm:text-2xl font-bold tabular-nums leading-snug break-words ${valueColor}`}
          style={displayFont}>
         {value}
       </p>
@@ -211,13 +211,13 @@ export default async function DashboardPage({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             label="Outstanding"
-            value={`$${parseFloat(stats.outstanding).toFixed(2)}`}
-            sub="Sent + overdue"
+            value={stats.outstanding}
+            sub="Sent + overdue · per currency"
             accent="default"
           />
           <StatCard
             label="Paid this month"
-            value={`$${parseFloat(stats.paidThisMonth).toFixed(2)}`}
+            value={stats.paidThisMonth}
             accent="green"
           />
           <StatCard
