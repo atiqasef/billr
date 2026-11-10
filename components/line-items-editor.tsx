@@ -4,14 +4,13 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form'
 import { useEffect } from 'react'
 import { Trash2, Plus } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import { createId } from '@paralleldrive/cuid2'
 import { calcLineAmount, calcSubtotal, calcVat, calcTotal } from '@/lib/invoice-calc'
 import { CURRENCY_SYMBOLS } from '@/lib/types/invoice'
 import type { InvoiceFormValues } from '@/lib/types/invoice'
 
 export function LineItemsEditor() {
-  const { control, register, setValue, watch,
+  const { control, register, setValue,
           formState: { errors } } = useFormContext<InvoiceFormValues>()
 
   const { fields, append, remove } = useFieldArray({
@@ -25,6 +24,9 @@ export function LineItemsEditor() {
   const vatRate      = useWatch({ control, name: 'vatRate' })
   const sym          = CURRENCY_SYMBOLS[currency] ?? '$'
 
+  const lineItemKey =
+    lineItems?.map(i => `${i.quantity}:${i.unitPrice}`).join('|') ?? ''
+
   // Recompute amounts whenever quantity or unitPrice changes
   useEffect(() => {
     lineItems?.forEach((item, idx) => {
@@ -33,7 +35,7 @@ export function LineItemsEditor() {
         setValue(`lineItems.${idx}.amount`, computed, { shouldDirty: false })
       }
     })
-  }, [lineItems?.map(i => `${i.quantity}:${i.unitPrice}`).join('|')])
+  }, [lineItemKey, lineItems, setValue])
 
   const subtotal  = calcSubtotal(lineItems ?? [])
   const vatAmount = mushakEnabled ? calcVat(subtotal, vatRate) : '0.00'
@@ -64,10 +66,14 @@ export function LineItemsEditor() {
         >
           {/* Description */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-desc-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Description
             </label>
             <Input
+              id={`line-desc-${idx}`}
               placeholder="e.g. Logo design, revision 2"
               className={`h-10 bg-white border-stone-200 text-stone-900
                           placeholder:text-stone-400 text-sm
@@ -84,10 +90,14 @@ export function LineItemsEditor() {
 
           {/* Quantity */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-qty-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Qty
             </label>
             <Input
+              id={`line-qty-${idx}`}
               type="number"
               min="0"
               step="0.5"
@@ -100,10 +110,14 @@ export function LineItemsEditor() {
 
           {/* Unit price */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-rate-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Rate ({sym})
             </label>
             <Input
+              id={`line-rate-${idx}`}
               type="number"
               min="0"
               step="0.01"
@@ -142,7 +156,9 @@ export function LineItemsEditor() {
               className="h-10 w-10 flex items-center justify-center rounded-md
                          text-stone-400 hover:text-red-500 hover:bg-red-50
                          disabled:opacity-30 disabled:cursor-not-allowed
-                         transition-colors active:scale-95 duration-100"
+                         transition-colors active:scale-95 duration-100
+                         focus-visible:outline-none focus-visible:ring-2
+                         focus-visible:ring-stone-900"
               aria-label="Remove line item"
             >
               <Trash2 className="h-4 w-4" />

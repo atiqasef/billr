@@ -51,13 +51,17 @@ function Section({
 }
 
 function Field({
-  label, error, required, children,
+  label, error, required, htmlFor, children,
 }: {
-  label: string; error?: string; required?: boolean; children: React.ReactNode
+  label: string
+  error?: string
+  required?: boolean
+  htmlFor?: string
+  children: React.ReactNode
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-sm font-medium text-stone-700">
+      <Label htmlFor={htmlFor} className="text-sm font-medium text-stone-700">
         {label}
         {required && <span className="text-red-400 ml-0.5">*</span>}
       </Label>
@@ -85,10 +89,14 @@ function TopBar({ title, backHref }: { title: string; backHref: string }) {
                     bg-white/95 backdrop-blur-sm">
       <div className="mx-auto max-w-2xl px-4 py-3.5 flex items-center gap-3">
         <button
+          type="button"
           onClick={handleBack}
           disabled={going}
+          aria-label="Back"
           className="text-stone-400 hover:text-stone-700 transition-colors
-                     active:scale-95 duration-100 disabled:opacity-60"
+                     active:scale-95 duration-100 disabled:opacity-60
+                     rounded-md focus-visible:outline-none focus-visible:ring-2
+                     focus-visible:ring-stone-900 focus-visible:ring-offset-2"
         >
           {going
             ? <Loader2 className="h-5 w-5 animate-spin" />
@@ -234,7 +242,7 @@ function NewInvoicePage() {
 
     // Line items
     if (data.lineItems && data.lineItems.length > 0) {
-      const mapped = data.lineItems.map((item, i) => ({
+      const mapped = data.lineItems.map((item) => ({
         id:          createId(),
         description: item.description,
         quantity:    String(item.quantity),
@@ -398,10 +406,12 @@ function NewInvoicePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field
                   label="Client name"
+                  htmlFor="clientName"
                   error={errors.clientName?.message}
                   required
                 >
                   <Input
+                    id="clientName"
                     placeholder="John Smith"
                     className={`h-11 bg-white border-stone-200
                                 placeholder:text-stone-400
@@ -411,10 +421,12 @@ function NewInvoicePage() {
                 </Field>
                 <Field
                   label="Client email"
+                  htmlFor="clientEmail"
                   error={errors.clientEmail?.message}
                   required
                 >
                   <Input
+                    id="clientEmail"
                     type="email"
                     placeholder="john@example.com"
                     className={`h-11 bg-white border-stone-200
@@ -428,7 +440,7 @@ function NewInvoicePage() {
 
             <Section label="Invoice details">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Field label="Currency">
+                <Field label="Currency" htmlFor="currency">
                   <Select
                     defaultValue="USD"
                     value={currency}
@@ -436,7 +448,11 @@ function NewInvoicePage() {
                       setValue('currency', v as InvoiceFormValues['currency'])
                     }
                   >
-                    <SelectTrigger className="h-11 bg-white border-stone-200">
+                    <SelectTrigger
+                      id="currency"
+                      className="h-11 bg-white border-stone-200"
+                      aria-label="Currency"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -451,10 +467,12 @@ function NewInvoicePage() {
 
                 <Field
                   label="Issue date"
+                  htmlFor="issueDate"
                   error={errors.issueDate?.message}
                   required
                 >
                   <Input
+                    id="issueDate"
                     type="date"
                     className={`h-11 bg-white border-stone-200
                                 ${errors.issueDate ? 'border-red-400' : ''}`}
@@ -464,10 +482,12 @@ function NewInvoicePage() {
 
                 <Field
                   label="Due date"
+                  htmlFor="dueDate"
                   error={errors.dueDate?.message}
                   required
                 >
                   <Input
+                    id="dueDate"
                     type="date"
                     className={`h-11 bg-white border-stone-200
                                 ${errors.dueDate ? 'border-red-400' : ''}`}
@@ -479,10 +499,13 @@ function NewInvoicePage() {
                         key={days}
                         type="button"
                         onClick={() => setValue('dueDate', plusDaysISO(days))}
+                        aria-label={`Set due date to ${days} days from today`}
                         className="text-xs text-stone-400 hover:text-stone-700
                                    border border-stone-200 hover:border-stone-400
                                    rounded px-2 py-0.5 transition-colors
-                                   active:scale-95 duration-100"
+                                   active:scale-95 duration-100
+                                   focus-visible:outline-none focus-visible:ring-2
+                                   focus-visible:ring-stone-900"
                       >
                         +{days}d
                       </button>
@@ -511,6 +534,7 @@ function NewInvoicePage() {
                 <Switch
                   checked={mushakEnabled}
                   onCheckedChange={v => setValue('mushakEnabled', v)}
+                  aria-label="Enable Mushak-6.3 VAT"
                   className="data-[state=checked]:bg-stone-900"
                 />
               </div>
@@ -518,8 +542,9 @@ function NewInvoicePage() {
               {mushakEnabled && (
                 <div className="animate-in fade-in slide-in-from-top-1
                                 duration-150">
-                  <Field label="VAT rate (%)">
+                  <Field label="VAT rate (%)" htmlFor="vatRate">
                     <Input
+                      id="vatRate"
                       type="number"
                       step="0.01"
                       className="h-11 bg-white border-stone-200 w-32
@@ -532,7 +557,9 @@ function NewInvoicePage() {
             </Section>
 
             <Section label="Notes (optional)">
+              <Label htmlFor="notes" className="sr-only">Notes</Label>
               <Textarea
+                id="notes"
                 placeholder="Payment terms, project details, thank you message..."
                 className="bg-white border-stone-200 placeholder:text-stone-400
                            min-h-[80px] resize-none text-sm"

@@ -6,6 +6,7 @@ import {
   boolean,
   integer,
   pgEnum,
+  index,
 } from 'drizzle-orm/pg-core'
 
 export const invoiceStatusEnum = pgEnum('invoice_status', [
@@ -44,7 +45,9 @@ export const clients = pgTable('clients', {
   name:      text('name').notNull(),
   email:     text('email').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
-})
+}, (table) => [
+  index('clients_user_id_idx').on(table.userId),
+])
 
 export const invoices = pgTable('invoices', {
   id:            text('id').primaryKey(),
@@ -66,7 +69,11 @@ export const invoices = pgTable('invoices', {
   paidAt:        timestamp('paid_at'),
   createdAt:     timestamp('created_at').defaultNow(),
   updatedAt:     timestamp('updated_at').defaultNow(),
-})
+}, (table) => [
+  index('invoices_user_id_idx').on(table.userId),
+  index('invoices_user_id_status_idx').on(table.userId, table.status),
+  index('invoices_user_id_created_at_idx').on(table.userId, table.createdAt),
+])
 
 export const lineItems = pgTable('line_items', {
   id:          text('id').primaryKey(),
@@ -76,7 +83,9 @@ export const lineItems = pgTable('line_items', {
   unitPrice:   numeric('unit_price', { precision: 12, scale: 2 }).notNull(),
   amount:      numeric('amount', { precision: 12, scale: 2 }).notNull(),
   sortOrder:   integer('sort_order').default(0),
-})
+}, (table) => [
+  index('line_items_invoice_id_idx').on(table.invoiceId),
+])
 
 // ── Better Auth tables (auto-required) ─────────────────────────
 

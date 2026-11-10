@@ -17,7 +17,7 @@ export function UpgradeWall({ used = 5 }: { used?: number }) {
       </h2>
 
       <p className="text-stone-500 text-sm max-w-sm mb-1">
-        You've created {used} invoices this month — the free tier limit.
+        You&apos;ve created {used} invoices this month — the free tier limit.
       </p>
       <p className="text-stone-400 text-sm max-w-sm mb-8">
         Upgrade to Pro for unlimited invoices at{' '}

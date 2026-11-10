@@ -11,15 +11,13 @@ export const metadata: Metadata = {
 import { InvoiceRow } from '@/components/invoice-row'
 import { EmptyInvoices } from '@/components/empty-invoices'
 import { FreeTierBar } from '@/components/free-tier-bar'
-import { StatusBadge } from '@/components/status-badge'
 import { SignOutButton } from '@/components/sign-out-button'
-import { CURRENCY_SYMBOLS } from '@/lib/types/invoice'
 import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuTrigger, DropdownMenuSeparator,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { Plus, User, Settings, ChevronDown } from 'lucide-react'
+import { Plus, Settings, ChevronDown } from 'lucide-react'
 
 const displayFont = { fontFamily: 'var(--font-display)' }
 
@@ -69,7 +67,7 @@ function StatCard({
                     tracking-widest mb-2">
         {label}
       </p>
-      <p className={`text-2xl font-bold tabular-nums ${valueColor}`}
+      <p className={`text-xl sm:text-2xl font-bold tabular-nums leading-snug break-words ${valueColor}`}
          style={displayFont}>
         {value}
       </p>
@@ -142,10 +140,16 @@ export default async function DashboardPage({
             {/* User menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 rounded-lg
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="flex items-center gap-2 rounded-lg
                                    border border-stone-200 bg-white px-3 py-2
                                    text-sm text-stone-700 hover:bg-stone-50
-                                   transition-colors active:scale-95 duration-100">
+                                   transition-colors active:scale-95 duration-100
+                                   focus-visible:outline-none focus-visible:ring-2
+                                   focus-visible:ring-stone-900 focus-visible:ring-offset-2"
+                >
                   <div className="w-6 h-6 rounded-full bg-stone-200 flex
                                   items-center justify-center flex-shrink-0">
                     <span className="text-xs font-semibold text-stone-600">
@@ -213,13 +217,13 @@ export default async function DashboardPage({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             label="Outstanding"
-            value={`$${parseFloat(stats.outstanding).toFixed(2)}`}
-            sub="Sent + overdue"
+            value={stats.outstanding}
+            sub="Sent + overdue · per currency"
             accent="default"
           />
           <StatCard
             label="Paid this month"
-            value={`$${parseFloat(stats.paidThisMonth).toFixed(2)}`}
+            value={stats.paidThisMonth}
             accent="green"
           />
           <StatCard

@@ -92,12 +92,16 @@ export function ChatInput({ onParsed, onError }: Props) {
         />
         {/* Send button inside textarea */}
         <button
+          type="button"
           onClick={handleGenerate}
           disabled={!prompt.trim() || loading}
+          aria-label="Fill form from description"
           className="absolute bottom-3 right-3 w-8 h-8 rounded-lg
                      bg-stone-900 hover:bg-stone-700 disabled:bg-stone-200
                      flex items-center justify-center transition-all
-                     active:scale-95 duration-100"
+                     active:scale-95 duration-100
+                     focus-visible:outline-none focus-visible:ring-2
+                     focus-visible:ring-stone-900 focus-visible:ring-offset-2"
         >
           {loading
             ? <Loader2 className="h-3.5 w-3.5 text-white animate-spin" />
