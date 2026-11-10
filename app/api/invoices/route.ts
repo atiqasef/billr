@@ -1,6 +1,6 @@
 import { getSession } from '@/lib/session'
-import { db } from '@/lib/db'
-import { invoices, clients, lineItems, users } from '@/lib/db/schema'
+import { db, sql } from '@/lib/db'
+import { invoices, clients, lineItems } from '@/lib/db/schema'
 import { eq, and, count, lt, gte } from 'drizzle-orm'
 import { calcSubtotal, calcVat, calcTotal } from '@/lib/invoice-calc'
 import { ensureUserProfile } from '@/lib/ensure-user-profile'
@@ -61,15 +61,6 @@ export async function POST(req: Request) {
     aiRawPrompt,
   } = parsed.data
 
-  // ── Billing gate ───────────────────────────────────────────
-  const { canCreate, count: usedCount } = await checkBillingLimit(userId)
-  if (!canCreate) {
-    return Response.json(
-      { error: 'FREE_TIER_LIMIT', used: usedCount, limit: 5 },
-      { status: 403 }
-    )
-  }
-
   // ── Find or create client ──────────────────────────────────
   let client = await db.query.clients.findFirst({
     where: and(
@@ -98,36 +89,100 @@ export async function POST(req: Request) {
   const vatAmount = mushakEnabled ? calcVat(subtotal, vatRate) : '0.00'
   const total     = calcTotal(subtotal, vatAmount)
 
-  // ── Get next invoice number ────────────────────────────────
-  const countResult = await db
-    .select({ count: count() })
-    .from(invoices)
-    .where(eq(invoices.userId, userId))
-
-  const invoiceNumber = `INV-${(Number(countResult[0].count) + 1)
-    .toString().padStart(4, '0')}`
-
-  // ── Insert invoice + line items ──────
+  // ── Atomic free-tier check + invoice number + insert ───────
+  // Driver is drizzle-orm/neon-http (no interactive transactions).
+  // One SQL statement takes pg_advisory_xact_lock(user) for the
+  // implicit transaction, then INSERT ... SELECT with the monthly
+  // count condition and next INV-#### from total count.
   const invoiceId = createId()
+  const firstOfMonth = new Date(
+    new Date().getFullYear(),
+    new Date().getMonth(),
+    1,
+  )
+  const resolvedVatRate = mushakEnabled ? vatRate : '0.00'
+  const resolvedNotes = notes || null
+  const resolvedAiGenerated = aiGenerated ?? false
+  const resolvedAiRawPrompt = aiRawPrompt ?? null
 
-  await db.insert(invoices).values({
-    id:            invoiceId,
-    userId,
-    clientId:      client!.id,
-    invoiceNumber,
-    status:        'draft',
-    currency,
-    issueDate:     new Date(issueDate),
-    dueDate:       new Date(dueDate),
-    subtotal,
-    vatRate:       mushakEnabled ? vatRate : '0.00',
-    vatAmount,
-    total,
-    mushakEnabled,
-    notes:         notes || null,
-    aiGenerated:   aiGenerated ?? false,
-    aiRawPrompt:   aiRawPrompt ?? null,
-  })
+  const inserted = await sql`
+    WITH lock AS (
+      SELECT pg_advisory_xact_lock(872014, hashtext(${userId}))
+    ),
+    plan_row AS (
+      SELECT COALESCE(plan, 'free') AS plan
+      FROM users
+      WHERE id = ${userId}
+    ),
+    counts AS (
+      SELECT
+        (
+          SELECT COUNT(*)::int FROM invoices
+          WHERE user_id = ${userId}
+            AND created_at >= ${firstOfMonth}
+        ) AS used_this_month,
+        (
+          SELECT COUNT(*)::int FROM invoices
+          WHERE user_id = ${userId}
+        ) AS total_count
+    ),
+    allowed AS (
+      SELECT
+        c.used_this_month,
+        c.total_count,
+        COALESCE(p.plan, 'free') AS plan
+      FROM counts c
+      CROSS JOIN lock
+      LEFT JOIN plan_row p ON true
+    )
+    INSERT INTO invoices (
+      id, user_id, client_id, invoice_number, status, currency,
+      issue_date, due_date, subtotal, vat_rate, vat_amount, total,
+      mushak_enabled, notes, ai_generated, ai_raw_prompt
+    )
+    SELECT
+      ${invoiceId},
+      ${userId},
+      ${client!.id},
+      'INV-' || lpad((a.total_count + 1)::text, 4, '0'),
+      'draft',
+      ${currency}::currency,
+      ${new Date(issueDate).toISOString()}::timestamp,
+      ${new Date(dueDate).toISOString()}::timestamp,
+      ${subtotal},
+      ${resolvedVatRate},
+      ${vatAmount},
+      ${total},
+      ${mushakEnabled},
+      ${resolvedNotes},
+      ${resolvedAiGenerated},
+      ${resolvedAiRawPrompt}
+    FROM allowed a
+    WHERE a.plan = 'pro' OR a.used_this_month < 5
+    RETURNING id, invoice_number
+  `
+
+  if (!inserted || inserted.length === 0) {
+    const usedResult = await db
+      .select({ count: count() })
+      .from(invoices)
+      .where(
+        and(
+          eq(invoices.userId, userId),
+          gte(invoices.createdAt, firstOfMonth)
+        )
+      )
+    return Response.json(
+      {
+        error: 'FREE_TIER_LIMIT',
+        used:  Number(usedResult[0].count),
+        limit: 5,
+      },
+      { status: 403 }
+    )
+  }
+
+  const invoiceNumber = String(inserted[0].invoice_number)
 
   await db.insert(lineItems).values(
     computedItems.map((item, idx) => ({
@@ -143,6 +198,7 @@ export async function POST(req: Request) {
 
   return Response.json({ success: true, invoiceId, invoiceNumber })
 }
+
 // ── GET: list invoices ─────────────────────────────────────────
 export async function GET() {
   const session = await getSession()
@@ -158,32 +214,6 @@ export async function GET() {
   })
 
   return Response.json({ invoices: rows })
-}
-
-// ── Helpers ────────────────────────────────────────────────────
-
-async function checkBillingLimit(userId: string) {
-  const now          = new Date()
-  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-
-  // Check user plan first
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-  })
-  if (user?.plan === 'pro') return { canCreate: true, count: 0 }
-
-  const result = await db
-    .select({ count: count() })
-    .from(invoices)
-    .where(
-      and(
-        eq(invoices.userId, userId),
-        gte(invoices.createdAt, firstOfMonth)
-      )
-    )
-
-  const used = Number(result[0].count)
-  return { canCreate: used < 5, count: used }
 }
 
 async function markOverdueInvoices(userId: string) {
