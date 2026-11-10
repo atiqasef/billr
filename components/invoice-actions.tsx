@@ -2,9 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DownloadButton } from '@/components/download-button'
-import { Send, CheckCircle, Link2, Loader2, Check, AlertCircle } from 'lucide-react'
+import { DeleteInvoiceButton } from '@/components/delete-invoice-button'
+import {
+  Send, CheckCircle, Link2, Loader2, Check, AlertCircle, Pencil,
+} from 'lucide-react'
 
 type Props = {
   invoiceId:     string
@@ -68,6 +72,7 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
   }
 
   const isPaid = status === 'paid'
+  const canEdit = status === 'draft' || status === 'sent' || status === 'overdue'
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 px-6 py-5 space-y-4">
@@ -103,6 +108,15 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
           </Button>
         )}
 
+        {canEdit && (
+          <Button asChild variant="outline" size="sm" className="gap-2">
+            <Link href={`/invoice/new?edit=${invoiceId}`}>
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </Link>
+          </Button>
+        )}
+
         <Button
           onClick={handleCopyLink}
           variant="outline"
@@ -117,6 +131,15 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
 
         <DownloadButton invoiceId={invoiceId} invoiceNumber={invoiceNumber} />
       </div>
+
+      {!isPaid && (
+        <div className="pt-2 border-t border-stone-100">
+          <DeleteInvoiceButton
+            invoiceId={invoiceId}
+            invoiceNumber={invoiceNumber}
+          />
+        </div>
+      )}
 
       {(sendError || payError) && (
         <p className="flex items-center gap-1.5 text-xs text-red-500">
