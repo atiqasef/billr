@@ -1,6 +1,6 @@
 # Billr
 
-Billr is a small invoice app for freelancers. You can create invoices by hand or from a short text prompt, add Bangladesh Mushak-6.3 VAT when needed, download a PDF, and email the client a shareable link.
+Billr is a small invoice app for freelancers. You can create invoices by hand or from a short text prompt (demo rule-based parser, not a live AI model), add Bangladesh Mushak-6.3 VAT when needed, download a PDF, and email the client a shareable link.
 
 ## Stack
 
@@ -45,7 +45,7 @@ These are read from the app/scripts (also listed in `.env.example`):
 | `NEXT_PUBLIC_APP_URL` | Public site URL (auth client + invoice links) |
 | `RESEND_API_KEY` | Resend API key |
 | `RESEND_FROM_EMAIL` | From address for invoice emails |
-| `OPENAI_API_KEY` | OpenAI key for the invoice parser helper |
+| `OPENAI_API_KEY` | Optional. Present for a future real parser; live app uses the mock demo parser |
 | `SEED_SECRET` | Shared secret for `POST /api/seed-demo` (`x-seed-secret` header) |
 
 Better Auth also expects a server secret such as `BETTER_AUTH_SECRET` in the environment (library default; not referenced directly in app code).
@@ -61,6 +61,10 @@ npx drizzle-kit generate
 ```
 
 Apply them with your usual Postgres workflow (for example Neon SQL Editor or `drizzle-kit migrate`). Prefer additive changes only in production.
+
+## AI parsing (demo mode)
+
+Invoice text fill uses `mockParseInvoice` in `lib/ai/parse-invoice.ts` via `POST /api/ai/parse-invoice`. It is a small rule-based demo (amounts, due dates, a few keywords), not a live model, and needs no API key. An unwired OpenAI helper (`parseInvoicePrompt`) sits in the same file for later; to plug in a real model, call that helper from the route instead of the mock and set `OPENAI_API_KEY`.
 
 ## Demo account
 

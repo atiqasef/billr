@@ -6,16 +6,16 @@ const displayFont = { fontFamily: 'var(--font-display)' }
 
 const FEATURES = [
   {
-    title: 'AI invoice creation',
-    body:  'Type in plain English — "Invoice John $500 for web design" — and the form fills itself.',
+    title: 'Text-to-form fill (demo)',
+    body:  'Paste a short sentence like "Invoice John $500 for web design" and a rule-based demo parser fills the form. Not a live AI model.',
   },
   {
     title: 'Mushak-6.3 VAT',
-    body:  'Toggle VAT and a compliant Mushak-6.3 challan is appended to your PDF automatically.',
+    body:  'Toggle VAT and a Mushak-6.3 challan is appended to your PDF.',
   },
   {
     title: 'Payoneer · Wise · bKash',
-    body:  'All three payment methods printed on every invoice so clients always know how to pay.',
+    body:  'Your payment methods are printed on every invoice so clients know how to pay.',
   },
 ]
 

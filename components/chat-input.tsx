@@ -30,7 +30,7 @@ export function ChatInput({ onParsed, onError }: Props) {
       })
       const json = await res.json()
       if (!res.ok) {
-        onError(json.error ?? 'Something went wrong.')
+        onError(json.message ?? json.error ?? 'Something went wrong.')
         return
       }
       onParsed(json.data)
@@ -51,22 +51,33 @@ export function ChatInput({ onParsed, onError }: Props) {
                         justify-center flex-shrink-0">
           <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
-        <div>
-          <p className="text-sm font-semibold text-stone-900">
-            Describe your invoice
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-stone-900">
+              Describe your invoice
+            </p>
+            <span className="inline-flex items-center rounded border border-stone-300
+                             bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium
+                             uppercase tracking-wide text-stone-600">
+              Demo
+            </span>
+          </div>
           <p className="text-xs text-stone-400">
-            Type in English or Bengali — AI fills the form
+            Rule-based demo parser fills the form from simple text patterns. Not a live AI model.
           </p>
         </div>
       </div>
+
+      <p className="text-xs text-stone-500">
+        Example it understands: Invoice John $500 for web design, due in 14 days
+      </p>
 
       {/* Input */}
       <div className="relative">
         <textarea
           value={prompt}
           onChange={e => setPrompt(e.target.value)}
-          placeholder='e.g. "Invoice John $500 for web design, due in 14 days, add VAT"'
+          placeholder='e.g. "Invoice John $500 for web design, due in 14 days"'
           rows={3}
           className="w-full resize-none rounded-xl border border-stone-200
                      bg-stone-50 px-4 py-3 pr-12 text-sm text-stone-900
