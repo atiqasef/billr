@@ -127,9 +127,11 @@ function SignInForm({ onSwitch }: { onSwitch: () => void }) {
           <button
             type="button"
             onClick={() => setShowPass(p => !p)}
+            aria-label={showPass ? 'Hide password' : 'Show password'}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
-            tabIndex={-1}
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100
+                       rounded focus-visible:outline-none focus-visible:ring-2
+                       focus-visible:ring-stone-900"
           >
             {showPass
               ? <EyeOff className="h-4 w-4" />
@@ -307,9 +309,11 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
           <button
             type="button"
             onClick={() => setShowPass(p => !p)}
+            aria-label={showPass ? 'Hide password' : 'Show password'}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
-            tabIndex={-1}
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100
+                       rounded focus-visible:outline-none focus-visible:ring-2
+                       focus-visible:ring-stone-900"
           >
             {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -337,9 +341,11 @@ function SignUpForm({ onSwitch }: { onSwitch: () => void }) {
           <button
             type="button"
             onClick={() => setShowConfirm(p => !p)}
+            aria-label={showConfirm ? 'Hide password confirmation' : 'Show password confirmation'}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400
-                       hover:text-stone-600 transition-colors active:scale-95 duration-100"
-            tabIndex={-1}
+                       hover:text-stone-600 transition-colors active:scale-95 duration-100
+                       rounded focus-visible:outline-none focus-visible:ring-2
+                       focus-visible:ring-stone-900"
           >
             {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>

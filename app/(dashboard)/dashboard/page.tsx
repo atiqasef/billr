@@ -140,10 +140,16 @@ export default async function DashboardPage({
             {/* User menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 rounded-lg
+                <button
+                  type="button"
+                  aria-label="Account menu"
+                  className="flex items-center gap-2 rounded-lg
                                    border border-stone-200 bg-white px-3 py-2
                                    text-sm text-stone-700 hover:bg-stone-50
-                                   transition-colors active:scale-95 duration-100">
+                                   transition-colors active:scale-95 duration-100
+                                   focus-visible:outline-none focus-visible:ring-2
+                                   focus-visible:ring-stone-900 focus-visible:ring-offset-2"
+                >
                   <div className="w-6 h-6 rounded-full bg-stone-200 flex
                                   items-center justify-center flex-shrink-0">
                     <span className="text-xs font-semibold text-stone-600">

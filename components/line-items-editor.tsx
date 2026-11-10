@@ -66,10 +66,14 @@ export function LineItemsEditor() {
         >
           {/* Description */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-desc-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Description
             </label>
             <Input
+              id={`line-desc-${idx}`}
               placeholder="e.g. Logo design, revision 2"
               className={`h-10 bg-white border-stone-200 text-stone-900
                           placeholder:text-stone-400 text-sm
@@ -86,10 +90,14 @@ export function LineItemsEditor() {
 
           {/* Quantity */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-qty-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Qty
             </label>
             <Input
+              id={`line-qty-${idx}`}
               type="number"
               min="0"
               step="0.5"
@@ -102,10 +110,14 @@ export function LineItemsEditor() {
 
           {/* Unit price */}
           <div>
-            <label className="sm:hidden text-xs text-stone-400 mb-1 block">
+            <label
+              htmlFor={`line-rate-${idx}`}
+              className="text-xs text-stone-400 mb-1 block sm:sr-only"
+            >
               Rate ({sym})
             </label>
             <Input
+              id={`line-rate-${idx}`}
               type="number"
               min="0"
               step="0.01"
@@ -144,7 +156,9 @@ export function LineItemsEditor() {
               className="h-10 w-10 flex items-center justify-center rounded-md
                          text-stone-400 hover:text-red-500 hover:bg-red-50
                          disabled:opacity-30 disabled:cursor-not-allowed
-                         transition-colors active:scale-95 duration-100"
+                         transition-colors active:scale-95 duration-100
+                         focus-visible:outline-none focus-visible:ring-2
+                         focus-visible:ring-stone-900"
               aria-label="Remove line item"
             >
               <Trash2 className="h-4 w-4" />
