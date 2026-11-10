@@ -50,7 +50,7 @@ export default async function UpgradePage() {
                             'Unlimited invoices',
                             'Mushak-6.3 VAT challan',
                             'Payoneer + Wise + bKash on every invoice',
-                            'AI invoice creation in 60 seconds',
+                            'Text-to-form fill (demo parser)',
                             'Email delivery via Resend',
                             'Shareable invoice links',
                             'PDF download',

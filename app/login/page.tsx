@@ -435,9 +435,9 @@ export default function LoginPage() {
           {/* Feature list */}
           <div className="space-y-4">
             {[
-              ['Mushak-6.3', 'VAT challan generated automatically'],
-              ['Payoneer + Wise + bKash', 'on every invoice, automatically'],
-              ['Plain English', 'type your invoice, AI fills the rest'],
+              ['Mushak-6.3', 'VAT challan on the PDF when enabled'],
+              ['Payoneer + Wise + bKash', 'printed on every invoice'],
+              ['Text fill (demo)', 'rule-based parser, not a live AI model'],
             ].map(([bold, rest]) => (
               <div key={bold} className="flex items-start gap-3">
                 <div className="w-1 h-1 rounded-full bg-stone-500 mt-2 flex-shrink-0" />
