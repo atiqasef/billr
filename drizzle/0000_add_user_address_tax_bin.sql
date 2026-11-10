@@ -1,2 +1,2 @@
-ALTER TABLE "users" ADD COLUMN "address" text;--> statement-breakpoint
-ALTER TABLE "users" ADD COLUMN "tax_bin" text;
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "address" text;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "tax_bin" text;
