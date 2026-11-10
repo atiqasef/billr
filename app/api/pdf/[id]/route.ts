@@ -12,18 +12,28 @@ export async function GET(
   const data = await getPublicInvoiceData(id)
 
   if (!data) {
-    return new Response('Invoice not found', { status: 404 })
+    return Response.json({ error: 'Invoice not found' }, { status: 404 })
   }
 
-  const element = React.createElement(InvoicePDF, data)
+  try {
+    const element = React.createElement(InvoicePDF, data)
+    const buffer  = await renderToBuffer(element)
 
-  const buffer = await renderToBuffer(element)
-
-  return new Response(new Uint8Array(buffer), {
-    headers: {
-      'Content-Type':        'application/pdf',
-      'Content-Disposition': `attachment; filename="${data.invoice.invoiceNumber}.pdf"`,
-      'Cache-Control':       'no-store',
-    },
-  })
+    return new Response(new Uint8Array(buffer), {
+      headers: {
+        'Content-Type':        'application/pdf',
+        'Content-Disposition': `attachment; filename="${data.invoice.invoiceNumber}.pdf"`,
+        'Cache-Control':       'no-store',
+      },
+    })
+  } catch (err) {
+    console.error('[pdf] render failed', {
+      invoiceId: id,
+      message:   err instanceof Error ? err.message : 'Unknown error',
+    })
+    return Response.json(
+      { error: 'PDF_GENERATION_FAILED', message: 'Could not generate PDF.' },
+      { status: 500 },
+    )
+  }
 }

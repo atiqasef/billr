@@ -1,8 +1,13 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { NavLinkWithLoading } from '@/components/nav-link-with-loading'
 import { getSession } from '@/lib/session'
 import { getDashboardData } from '@/lib/dashboard-data'
+
+export const metadata: Metadata = {
+  title: 'Dashboard',
+}
 import { InvoiceRow } from '@/components/invoice-row'
 import { EmptyInvoices } from '@/components/empty-invoices'
 import { FreeTierBar } from '@/components/free-tier-bar'

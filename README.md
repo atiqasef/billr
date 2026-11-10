@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Billr
 
-## Getting Started
+Billr is a small invoice app for freelancers. You can create invoices by hand or from a short text prompt, add Bangladesh Mushak-6.3 VAT when needed, download a PDF, and email the client a shareable link.
 
-First, run the development server:
+## Stack
+
+Versions from `package.json`:
+
+- Next.js 16.2.4 (App Router) and React 19.2.4
+- Neon Postgres via `@neondatabase/serverless` and Drizzle ORM 0.45
+- Better Auth 1.6 for email/password sessions
+- Resend for email
+- `@react-pdf/renderer` for PDFs
+- Zod + React Hook Form for validation
+- Tailwind CSS 4 + shadcn-style UI components
+
+## Local setup
+
+1. Copy env vars:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Fill in `.env.local` (see below).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Install and run:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000).
 
-To learn more about Next.js, take a look at the following resources:
+Other scripts: `npm run build`, `npm start`, `npm run lint`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+These are read from the app/scripts (also listed in `.env.example`):
 
-## Deploy on Vercel
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres URL |
+| `NEXT_PUBLIC_APP_URL` | Public site URL (auth client + invoice links) |
+| `RESEND_API_KEY` | Resend API key |
+| `RESEND_FROM_EMAIL` | From address for invoice emails |
+| `OPENAI_API_KEY` | OpenAI key for the invoice parser helper |
+| `SEED_SECRET` | Shared secret for `POST /api/seed-demo` (`x-seed-secret` header) |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Better Auth also expects a server secret such as `BETTER_AUTH_SECRET` in the environment (library default; not referenced directly in app code).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Database and migrations
+
+Schema lives in `lib/db/schema.ts`. Drizzle Kit config is `drizzle.config.ts`. SQL migrations are under `drizzle/`.
+
+Generate migrations after schema changes:
+
+```bash
+npx drizzle-kit generate
+```
+
+Apply them with your usual Postgres workflow (for example Neon SQL Editor or `drizzle-kit migrate`). Prefer additive changes only in production.
+
+## Demo account
+
+There is a seeded demo user:
+
+- Email: `demo@billr.app`
+- Password: `demo123456`
+
+The login page has a "Try demo account" button. Demo settings are read-only on the server (`DEMO_READ_ONLY`).
+
+To seed the demo user in an empty database, call `POST /api/seed-demo` with header `x-seed-secret: <SEED_SECRET>`. The route is idempotent if the demo user already exists. Prefer the scripts in `scripts/` for local/prod seeding when you have a direct DB connection.
+
+## Main routes
+
+- `/` — landing
+- `/login` — sign in / sign up
+- `/dashboard` — invoice list
+- `/invoice/new` — create invoice
+- `/invoice/[id]` — owner detail
+- `/invoice/[id]/view` — public client view
+- `/settings` — profile and payment methods
+- `/upgrade` — Pro upgrade instructions
