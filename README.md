@@ -40,12 +40,12 @@ Copy from `.env.example`:
 | --- | --- |
 | `DATABASE_URL` | Neon Postgres URL |
 | `NEXT_PUBLIC_APP_URL` | Public site URL (auth client + invoice links) |
+| `BETTER_AUTH_SECRET` | Better Auth server secret (required). Generate with `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | Better Auth base URL for callbacks (usually same as `NEXT_PUBLIC_APP_URL`) |
 | `RESEND_API_KEY` | Resend API key |
 | `RESEND_FROM_EMAIL` | From address for invoice emails |
 | `OPENAI_API_KEY` | Optional. Unused at runtime; an unwired OpenAI helper exists in `lib/ai` |
 | `SEED_SECRET` | Protects `POST /api/seed-demo` (`x-seed-secret` header) |
-
-Better Auth also needs `BETTER_AUTH_SECRET` in the environment (library default; not listed in `.env.example`).
 
 To seed the demo user into an empty DB: `POST /api/seed-demo` with that secret header (idempotent if the user already exists), or use `scripts/seed.ts` / `scripts/create-demo-prod.ts` when you have a DB connection.
 
