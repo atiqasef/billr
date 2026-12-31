@@ -6,6 +6,7 @@ import { eq, and } from 'drizzle-orm'
 import { createId } from '@paralleldrive/cuid2'
 import { invoiceFormSchema } from '@/lib/validations'
 import { calcSubtotal, calcVat, calcTotal } from '@/lib/invoice-calc'
+import { isPastDue } from '@/lib/invoice-rules'
 import { isDemoUser } from '@/lib/is-demo-user'
 
 const EDITABLE_STATUSES = new Set(['draft', 'sent', 'overdue'])
@@ -226,46 +227,47 @@ export async function PUT(
   const vatAmount = mushakEnabled ? calcVat(subtotal, vatRate) : '0.00'
   const total     = calcTotal(subtotal, vatAmount)
 
-  const [updated] = await db
-    .update(invoices)
-    .set({
-      clientId:      client!.id,
-      currency,
-      issueDate:     new Date(issueDate),
-      dueDate:       new Date(dueDate),
-      subtotal,
-      vatRate:       mushakEnabled ? vatRate : '0.00',
-      vatAmount,
-      total,
-      mushakEnabled,
-      notes:         notes || null,
-      updatedAt:     new Date(),
-    })
-    .where(
-      and(
-        eq(invoices.id, id),
-        eq(invoices.userId, userId)
-      )
-    )
-    .returning()
+  // A new due date can put an overdue invoice back on time.
+  const status =
+    existing.status === 'overdue' && !isPastDue(dueDate) ? 'sent' : existing.status
+
+  // One transaction, so a failure cannot leave the invoice without line items.
+  const [[updated]] = await db.batch([
+    db
+      .update(invoices)
+      .set({
+        clientId:      client!.id,
+        status,
+        currency,
+        issueDate:     new Date(issueDate),
+        dueDate:       new Date(dueDate),
+        subtotal,
+        vatRate:       mushakEnabled ? vatRate : '0.00',
+        vatAmount,
+        total,
+        mushakEnabled,
+        notes:         notes || null,
+        updatedAt:     new Date(),
+      })
+      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+      .returning(),
+    db.delete(lineItems).where(eq(lineItems.invoiceId, id)),
+    db.insert(lineItems).values(
+      computedItems.map((item, idx) => ({
+        id:          createId(),
+        invoiceId:   id,
+        description: item.description,
+        quantity:    item.quantity,
+        unitPrice:   item.unitPrice,
+        amount:      item.amount,
+        sortOrder:   idx,
+      })),
+    ),
+  ])
 
   if (!updated) {
     return Response.json({ error: 'Not found' }, { status: 404 })
   }
-
-  // Replace line items
-  await db.delete(lineItems).where(eq(lineItems.invoiceId, id))
-  await db.insert(lineItems).values(
-    computedItems.map((item, idx) => ({
-      id:          createId(),
-      invoiceId:   id,
-      description: item.description,
-      quantity:    item.quantity,
-      unitPrice:   item.unitPrice,
-      amount:      item.amount,
-      sortOrder:   idx,
-    }))
-  )
 
   return Response.json({ success: true, invoiceId: id, invoice: updated })
 }
@@ -290,27 +292,39 @@ export async function PATCH(
   }
 
   const { id }   = await params
-  const body     = await req.json()
-  const { status } = body
+  const body = await req.json().catch(() => null)
 
-  const allowed = ['draft', 'sent', 'paid', 'overdue']
-  if (!allowed.includes(status)) {
-    return Response.json({ error: 'Invalid status' }, { status: 400 })
+  // Only draft → sent happens here. Paying goes through /pay, which records
+  // paidAt, and overdue is worked out from the due date.
+  if (body?.status !== 'sent') {
+    return Response.json(
+      { error: 'INVALID_STATUS', message: 'An invoice can only be marked as sent here.' },
+      { status: 400 },
+    )
   }
 
   const [updated] = await db
     .update(invoices)
-    .set({ status, updatedAt: new Date() })
+    .set({ status: 'sent', updatedAt: new Date() })
     .where(
       and(
         eq(invoices.id, id),
-        eq(invoices.userId, session.user.id)
-      )
+        eq(invoices.userId, session.user.id),
+        eq(invoices.status, 'draft'),
+      ),
     )
     .returning()
 
   if (!updated) {
-    return Response.json({ error: 'Not found' }, { status: 404 })
+    const existing = await db.query.invoices.findFirst({
+      where: and(eq(invoices.id, id), eq(invoices.userId, session.user.id)),
+    })
+    return existing
+      ? Response.json(
+          { error: 'NOT_DRAFT', message: 'Only draft invoices can be marked as sent.' },
+          { status: 409 },
+        )
+      : Response.json({ error: 'Not found' }, { status: 404 })
   }
 
   return Response.json({ success: true, invoice: updated })

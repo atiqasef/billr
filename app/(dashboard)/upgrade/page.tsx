@@ -39,7 +39,7 @@ export default async function UpgradePage() {
                             <span className="text-stone-500">/month</span>
                         </div>
                         <p className="text-sm text-stone-500 mt-1">
-                            ~৳330/month · Cancel anytime
+                            Cancel anytime
                         </p>
                     </div>
 
@@ -74,30 +74,28 @@ export default async function UpgradePage() {
                         <ol className="space-y-2.5 text-sm text-amber-800">
                             <li className="flex gap-2">
                                 <span className="font-bold flex-shrink-0">1.</span>
-                                Send{' '}
-                                <span className="font-semibold">$3 USD</span>{' '}
-                                to Payoneer:
-                                <span className="font-mono font-semibold">
-                                   
-                                    atiqasef19@gmail.com
+                                <span className="min-w-0 break-words">
+                                    Send <strong className="font-semibold">$3 USD</strong> to
+                                    Payoneer:{' '}
+                                    <span className="font-mono font-semibold">atiqasef19@gmail.com</span>
                                 </span>
                             </li>
                             <li className="flex gap-2">
                                 <span className="font-bold flex-shrink-0">2.</span>
-                                Use reference:{' '}
-                                <span className="font-mono font-semibold">
-                                    BILLR-PRO-{session.user.email}
+                                <span className="min-w-0 break-words">
+                                    Use reference:{' '}
+                                    <span className="font-mono font-semibold">
+                                        BILLR-PRO-{session.user.email}
+                                    </span>
                                 </span>
                             </li>
                             <li className="flex gap-2">
                                 <span className="font-bold flex-shrink-0">3.</span>
-                                Email{' '}
-                                <span className="font-semibold">
-                                    
-                                    atiqasef19@gmail.com
-                                </span>{' '}
-                                with your payment screenshot.
-                                Activated within 24 hours.
+                                <span className="min-w-0 break-words">
+                                    Email{' '}
+                                    <strong className="font-semibold">atiqasef19@gmail.com</strong>{' '}
+                                    with your payment screenshot. Activated within 24 hours.
+                                </span>
                             </li>
                         </ol>
                     </div>

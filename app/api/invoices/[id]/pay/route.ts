@@ -1,10 +1,11 @@
-import { NextRequest } from 'next/server'
+import { after, NextRequest } from 'next/server'
 import { getSession } from '@/lib/session'
 import { db } from '@/lib/db'
 import { invoices, clients, users } from '@/lib/db/schema'
-import { eq, and } from 'drizzle-orm'
-import { resend, FROM_EMAIL } from '@/lib/email/resend'
+import { eq, and, ne } from 'drizzle-orm'
+import { resend, FROM_EMAIL, isResendConfigured } from '@/lib/email/resend'
 import { paymentConfirmationTemplate } from '@/lib/email/templates'
+import { demoReadOnly } from '@/lib/demo-guard'
 
 export async function POST(
   _req: NextRequest,
@@ -15,22 +16,35 @@ export async function POST(
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const blocked = demoReadOnly(
+    session.user,
+    'The demo account cannot change invoice status.',
+  )
+  if (blocked) return blocked
+
   const { id } = await params
 
-  // Update to paid — must own this invoice
+  // Must own this invoice. Skipping paid ones keeps the first paidAt and
+  // stops a double click from emailing the client twice.
   const [invoice] = await db
     .update(invoices)
     .set({ status: 'paid', paidAt: new Date(), updatedAt: new Date() })
     .where(
       and(
         eq(invoices.id, id),
-        eq(invoices.userId, session.user.id)
+        eq(invoices.userId, session.user.id),
+        ne(invoices.status, 'paid'),
       )
     )
     .returning()
 
   if (!invoice) {
-    return Response.json({ error: 'Invoice not found' }, { status: 404 })
+    const existing = await db.query.invoices.findFirst({
+      where: and(eq(invoices.id, id), eq(invoices.userId, session.user.id)),
+    })
+    return existing
+      ? Response.json({ success: true })
+      : Response.json({ error: 'Invoice not found' }, { status: 404 })
   }
 
   const [client, user] = await Promise.all([
@@ -38,8 +52,8 @@ export async function POST(
     db.query.users.findFirst({ where: eq(users.id, session.user.id) }),
   ])
 
-  if (!client || !user) {
-    return Response.json({ success: true })   // Paid but no email — acceptable
+  if (!client || !user || !isResendConfigured()) {
+    return Response.json({ success: true }) // Paid but no email — acceptable
   }
 
   const invoiceUrl = `${process.env.NEXT_PUBLIC_APP_URL}/invoice/${id}/view`
@@ -48,8 +62,7 @@ export async function POST(
     day: '2-digit', month: 'short', year: 'numeric',
   })
 
-  // Fire-and-forget — don't block response on email delivery
-  resend.emails.send({
+  const email = {
     from:    FROM_EMAIL,
     to:      client.email,
     subject: `Payment confirmed — Invoice ${invoice.invoiceNumber}`,
@@ -62,7 +75,17 @@ export async function POST(
       dueDate,
       invoiceUrl,
     }),
-  }).catch(err => console.error('[Resend pay confirm error]', err))
+  }
+
+  // Respond first, but keep the function alive until the email is handed over.
+  after(async () => {
+    try {
+      const { error } = await resend.emails.send(email)
+      if (error) console.error('[Resend pay confirm error]', error.name, error.message)
+    } catch (err) {
+      console.error('[Resend pay confirm error]', err)
+    }
+  })
 
   return Response.json({ success: true })
 }

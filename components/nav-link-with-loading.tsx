@@ -41,7 +41,12 @@ export function NavLinkWithLoading({
       style={style}
     >
       {/* Keep children in DOM to prevent layout shift; just hide them */}
-      <span className={loading ? 'invisible' : undefined}>
+      <span
+        className={cn(
+          'inline-flex items-center justify-center gap-1.5',
+          loading && 'invisible',
+        )}
+      >
         {children}
       </span>
       {loading && (

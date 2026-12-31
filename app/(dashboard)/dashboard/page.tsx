@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation'
 import { NavLinkWithLoading } from '@/components/nav-link-with-loading'
 import { getSession } from '@/lib/session'
 import { getDashboardData } from '@/lib/dashboard-data'
+import { refreshDemoDataIfStale } from '@/lib/demo-data'
+import { isUnpaid } from '@/lib/invoice-rules'
+import { isDemoUser } from '@/lib/is-demo-user'
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -88,6 +91,8 @@ export default async function DashboardPage({
   const session = await getSession()
   if (!session) redirect('/login')
 
+  if (isDemoUser(session.user)) await refreshDemoDataIfStale(session.user.id)
+
   const { invoices, stats, plan } =
     await getDashboardData(session.user.id)
 
@@ -97,7 +102,7 @@ export default async function DashboardPage({
   // Filter invoices client-side-equivalent using server filtering
   const filtered = invoices.filter(inv => {
     if (filter === 'all')     return true
-    if (filter === 'unpaid')  return inv.status === 'sent' || inv.status === 'draft'
+    if (filter === 'unpaid')  return isUnpaid(inv.status)
     if (filter === 'paid')    return inv.status === 'paid'
     if (filter === 'overdue') return inv.status === 'overdue'
     return true
@@ -200,7 +205,7 @@ export default async function DashboardPage({
         {/* ── Greeting ───────────────────────────────────────── */}
         <div>
           <h1 className="text-2xl text-stone-900" style={displayFont}>
-            Good {getGreeting()}, {userName}
+            Welcome back, {userName}
           </h1>
           <p className="text-sm text-stone-500 mt-0.5">
             {invoices.length === 0
@@ -329,13 +334,4 @@ export default async function DashboardPage({
       </main>
     </div>
   )
-}
-
-// ── Utility ───────────────────────────────────────────────────
-
-function getGreeting(): string {
-  const h = new Date().getHours()
-  if (h < 12) return 'morning'
-  if (h < 17) return 'afternoon'
-  return 'evening'
 }

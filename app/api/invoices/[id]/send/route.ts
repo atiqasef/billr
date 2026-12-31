@@ -10,6 +10,7 @@ import {
   mapResendSendError,
 } from '@/lib/email/resend'
 import { invoiceSentTemplate } from '@/lib/email/templates'
+import { demoReadOnly } from '@/lib/demo-guard'
 
 export async function POST(
   req: NextRequest,
@@ -19,6 +20,12 @@ export async function POST(
   if (!session) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  const blocked = demoReadOnly(
+    session.user,
+    'The demo account cannot send emails.',
+  )
+  if (blocked) return blocked
 
   const { id } = await params
   const { message } = await req.json().catch(() => ({ message: '' }))
@@ -32,6 +39,12 @@ export async function POST(
   })
   if (!invoice) {
     return Response.json({ error: 'Invoice not found' }, { status: 404 })
+  }
+  if (invoice.status === 'paid') {
+    return Response.json(
+      { error: 'PAID_INVOICE', message: 'This invoice is already paid.' },
+      { status: 409 },
+    )
   }
 
   const [client, user] = await Promise.all([
@@ -121,11 +134,17 @@ export async function POST(
     )
   }
 
-  // Update status to 'sent'
+  // Drafts become sent. A reminder for an overdue invoice stays overdue.
   await db
     .update(invoices)
     .set({ status: 'sent', updatedAt: new Date() })
-    .where(eq(invoices.id, id))
+    .where(
+      and(
+        eq(invoices.id, id),
+        eq(invoices.userId, session.user.id),
+        eq(invoices.status, 'draft'),
+      ),
+    )
 
   return Response.json({ success: true })
 }

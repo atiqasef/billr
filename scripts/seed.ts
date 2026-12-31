@@ -9,9 +9,6 @@ dotenv.config({ path: '.env.local' })
 const sql = neon(process.env.DATABASE_URL!)
 const db  = drizzle(sql, { schema })
 
-const daysAgo   = (n: number) => new Date(Date.now() - n * 86_400_000)
-const daysAhead = (n: number) => new Date(Date.now() + n * 86_400_000)
-
 async function seed() {
   console.log('Seeding database...')
 
@@ -109,121 +106,9 @@ async function seed() {
     vatRate:       '0.00',
   }).onConflictDoNothing()
 
-  // Clients
-  await db.insert(schema.clients).values([
-    {
-      id:     'client_demo_001',
-      userId: DEMO_USER_ID,
-      name:   'Acme Corporation',
-      email:  'billing@acme.com',
-    },
-    {
-      id:     'client_demo_002',
-      userId: DEMO_USER_ID,
-      name:   'TechStart Inc',
-      email:  'hello@techstart.io',
-    },
-  ]).onConflictDoNothing()
-
-  // Invoice 1 — paid
-  await db.insert(schema.invoices).values({
-    id:            'inv_demo_001',
-    userId:        DEMO_USER_ID,
-    clientId:      'client_demo_001',
-    invoiceNumber: 'INV-2026-001',
-    status:        'paid',
-    currency:      'USD',
-    issueDate:     daysAgo(60),
-    dueDate:       daysAgo(46),
-    subtotal:      '1800.00',
-    vatRate:       '0.00',
-    vatAmount:     '0.00',
-    total:         '1800.00',
-    mushakEnabled: false,
-    paidAt:        daysAgo(40),
-    notes:         'Thank you for the project!',
-  }).onConflictDoNothing()
-
-  await db.insert(schema.lineItems).values([
-    {
-      id:          'li_demo_001',
-      invoiceId:   'inv_demo_001',
-      description: 'Website Design & Development',
-      quantity:    '1',
-      unitPrice:   '1500.00',
-      amount:      '1500.00',
-      sortOrder:   0,
-    },
-    {
-      id:          'li_demo_002',
-      invoiceId:   'inv_demo_001',
-      description: 'Logo & Brand Identity',
-      quantity:    '1',
-      unitPrice:   '300.00',
-      amount:      '300.00',
-      sortOrder:   1,
-    },
-  ]).onConflictDoNothing()
-
-  // Invoice 2 — sent
-  await db.insert(schema.invoices).values({
-    id:            'inv_demo_002',
-    userId:        DEMO_USER_ID,
-    clientId:      'client_demo_002',
-    invoiceNumber: 'INV-2026-002',
-    status:        'sent',
-    currency:      'USD',
-    issueDate:     daysAgo(14),
-    dueDate:       daysAhead(14),
-    subtotal:      '2000.00',
-    vatRate:       '0.00',
-    vatAmount:     '0.00',
-    total:         '2000.00',
-    mushakEnabled: false,
-    notes:         'Payment due within 14 days.',
-  }).onConflictDoNothing()
-
-  await db.insert(schema.lineItems).values([
-    {
-      id:          'li_demo_003',
-      invoiceId:   'inv_demo_002',
-      description: 'React Frontend Development',
-      quantity:    '40',
-      unitPrice:   '50.00',
-      amount:      '2000.00',
-      sortOrder:   0,
-    },
-  ]).onConflictDoNothing()
-
-  // Invoice 3 — overdue
-  await db.insert(schema.invoices).values({
-    id:            'inv_demo_003',
-    userId:        DEMO_USER_ID,
-    clientId:      'client_demo_001',
-    invoiceNumber: 'INV-2026-003',
-    status:        'overdue',
-    currency:      'USD',
-    issueDate:     daysAgo(45),
-    dueDate:       daysAgo(15),
-    subtotal:      '800.00',
-    vatRate:       '0.00',
-    vatAmount:     '0.00',
-    total:         '800.00',
-    mushakEnabled: false,
-    notes:         'Monthly maintenance retainer — March 2026',
-  }).onConflictDoNothing()
-
-  await db.insert(schema.lineItems).values([
-    {
-      id:          'li_demo_004',
-      invoiceId:   'inv_demo_003',
-      description: 'Monthly Maintenance Retainer',
-      quantity:    '1',
-      unitPrice:   '800.00',
-      amount:      '800.00',
-      sortOrder:   0,
-    },
-  ]).onConflictDoNothing()
+  // Clients and invoices. Imported here because lib/db reads DATABASE_URL on load.
+  const { resetDemoData } = await import('../lib/demo-data')
+  await resetDemoData(DEMO_USER_ID)
 
   console.log('✓ Demo account seeded (demo@billr.app / demo123456)')
   console.log('✓ Seed complete')

@@ -85,7 +85,7 @@ export default async function LandingPage() {
 
         {/* Subheadline */}
         <p className="max-w-md text-lg text-stone-500 leading-relaxed mb-10">
-          Built for Bangladeshi freelancers — not US businesses.
+          Built for Bangladeshi freelancers with clients abroad.
         </p>
 
         {/* CTA */}

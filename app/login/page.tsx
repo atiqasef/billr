@@ -456,8 +456,7 @@ export default function LoginPage() {
           </div>
 
           <p className="text-xs text-stone-600 leading-relaxed border-t border-stone-800 pt-6">
-            Built for Bangladeshi freelancers billing global clients.
-            <br />Not US businesses. Not big agencies. You.
+            Built for Bangladeshi freelancers with clients abroad.
           </p>
         </div>
 

@@ -4,6 +4,7 @@ import { getSession } from '@/lib/session'
 import { db } from '@/lib/db'
 import { invoices, clients, lineItems } from '@/lib/db/schema'
 import { eq, and } from 'drizzle-orm'
+import { displayStatus } from '@/lib/invoice-rules'
 import { StatusBadge } from '@/components/status-badge'
 import { InvoiceActions } from '@/components/invoice-actions'
 import { Separator } from '@/components/ui/separator'
@@ -56,7 +57,7 @@ export default async function InvoiceDetailPage({ params }: Props) {
 
   if (!client) notFound()
   const currency   = invoice.currency ?? 'USD'
-  const status     = invoice.status   ?? 'draft'
+  const status     = displayStatus(invoice.status, invoice.dueDate)
 
   return (
     <div className="min-h-screen bg-stone-50">
@@ -186,7 +187,7 @@ export default async function InvoiceDetailPage({ params }: Props) {
               )}
               <div className="flex justify-between w-52 bg-stone-900 text-white
                               rounded-lg px-3 py-2.5 mt-1">
-                <span className="font-semibold text-sm">Total Due</span>
+                <span className="font-semibold text-sm">{status === 'paid' ? 'Total Paid' : 'Total Due'}</span>
                 <span className="font-bold text-sm tabular-nums">
                   {fmt(invoice.total, currency)}
                 </span>

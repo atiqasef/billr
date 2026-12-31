@@ -5,7 +5,7 @@ I built this for freelancers who need simple invoices — especially folks in Ba
 Live: https://billr-woad.vercel.app
 
 Demo login: `demo@billr.app` / `demo123456`  
-(The demo user can browse. Settings, edits, deletes, and status changes are blocked server-side.)
+(The demo user can browse and try the invoice form. Saving, editing, deleting, sending email, status changes and settings are blocked server-side.)
 
 ## Stack
 
@@ -28,7 +28,9 @@ npm run dev
 
 Then open http://localhost:3000.
 
-Scripts that exist: `npm run build`, `npm start`, `npm run lint`.
+Scripts that exist: `npm run build`, `npm start`, `npm run lint`, `npm test`.
+
+`npm test` runs the API routes against an in-memory Postgres (PGlite), so it needs no database and sends no email.
 
 Schema is in `lib/db/schema.ts`. After schema changes you can run `npx drizzle-kit generate`. Apply SQL yourself (Neon SQL editor or similar). There is also `docs/indexes.sql` if you want optional performance indexes — the app does not run that file for you.
 
@@ -48,6 +50,8 @@ Copy from `.env.example`:
 | `SEED_SECRET` | Protects `POST /api/seed-demo` (`x-seed-secret` header) |
 
 To seed the demo user into an empty DB: `POST /api/seed-demo` with that secret header (idempotent if the user already exists), or use `scripts/seed.ts` / `scripts/create-demo-prod.ts` when you have a DB connection.
+
+The demo's sample invoices are dated relative to today. When the demo user opens the dashboard and no payment falls in the current month, `lib/demo-data.ts` replaces that user's records with a fresh set.
 
 ## Known limitations
 

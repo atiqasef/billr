@@ -19,7 +19,8 @@ type Props = {
 export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
   const router = useRouter()
   const [sending,   setSending]   = useState(false)
-  const [paying,    setPaying]    = useState(false)
+  const [marking, setMarking] = useState(false)
+  const [paying, setPaying] = useState(false)
   const [copied,    setCopied]    = useState(false)
   const [sendError, setSendError] = useState('')
   const [payError,  setPayError]  = useState('')
@@ -35,7 +36,7 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
       })
       if (!res.ok) {
         const json = await res.json()
-        setSendError(json.error ?? 'Failed to send email.')
+        setSendError(json.message ?? json.error ?? 'Failed to send email.')
         return
       }
       router.refresh()
@@ -46,6 +47,28 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
     }
   }
 
+  async function handleMarkSent() {
+    setMarking(true)
+    setSendError('')
+    try {
+      const res = await fetch(`/api/invoices/${invoiceId}`, {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ status: 'sent' }),
+      })
+      if (!res.ok) {
+        const json = await res.json()
+        setSendError(json.message ?? 'Failed to mark as sent.')
+        return
+      }
+      router.refresh()
+    } catch {
+      setSendError('Network error. Please try again.')
+    } finally {
+      setMarking(false)
+    }
+  }
+
   async function handleMarkPaid() {
     setPaying(true)
     setPayError('')
@@ -53,7 +76,7 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
       const res = await fetch(`/api/invoices/${invoiceId}/pay`, { method: 'POST' })
       if (!res.ok) {
         const json = await res.json()
-        setPayError(json.error ?? 'Failed to mark as paid.')
+        setPayError(json.message ?? json.error ?? 'Failed to mark as paid.')
         return
       }
       router.refresh()
@@ -72,6 +95,7 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
   }
 
   const isPaid = status === 'paid'
+  const isDraft = status === 'draft'
   const canEdit = status === 'draft' || status === 'sent' || status === 'overdue'
 
   return (
@@ -93,6 +117,21 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
             : <Send className="h-3.5 w-3.5" />}
           {sending ? 'Sending…' : 'Send Email'}
         </Button>
+
+        {isDraft && (
+          <Button
+            onClick={handleMarkSent}
+            disabled={marking}
+            variant="outline"
+            size="sm"
+            className="gap-2"
+          >
+            {marking
+              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              : <Check className="h-3.5 w-3.5" />}
+            {marking ? 'Updating…' : 'Mark as sent'}
+          </Button>
+        )}
 
         {!isPaid && (
           <Button
@@ -119,6 +158,7 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
 
         <Button
           onClick={handleCopyLink}
+          disabled={isDraft}
           variant="outline"
           size="sm"
           className="gap-2"
@@ -131,6 +171,12 @@ export function InvoiceActions({ invoiceId, invoiceNumber, status }: Props) {
 
         <DownloadButton invoiceId={invoiceId} invoiceNumber={invoiceNumber} />
       </div>
+
+      {isDraft && (
+        <p className="text-xs text-stone-500">
+          Clients cannot open a draft. Mark it as sent to share the link.
+        </p>
+      )}
 
       {!isPaid && (
         <div className="pt-2 border-t border-stone-100">

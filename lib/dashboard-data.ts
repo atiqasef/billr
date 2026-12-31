@@ -1,6 +1,8 @@
 import { db } from './db'
 import { invoices, users } from './db/schema'
-import { eq, and, lt } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
+import { isUnpaid } from './invoice-rules'
+import { markOverdueInvoices } from './mark-overdue'
 
 export type InvoiceWithClient = {
   id:            string
@@ -76,7 +78,7 @@ export async function getDashboardData(userId: string): Promise<{
 
     if (createdAt >= firstOfMonth) invoicesThisMonth++
 
-    if (inv.status === 'sent' || inv.status === 'overdue') {
+    if (isUnpaid(inv.status ?? 'draft')) {
       outstandingByCurrency[currency] =
         (outstandingByCurrency[currency] ?? 0) + total
     }
@@ -112,17 +114,4 @@ export async function getDashboardData(userId: string): Promise<{
     },
     plan: user?.plan ?? 'free',
   }
-}
-
-async function markOverdueInvoices(userId: string) {
-  await db
-    .update(invoices)
-    .set({ status: 'overdue', updatedAt: new Date() })
-    .where(
-      and(
-        eq(invoices.userId, userId),
-        eq(invoices.status, 'sent'),
-        lt(invoices.dueDate, new Date())
-      )
-    )
 }

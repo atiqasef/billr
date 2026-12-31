@@ -2,10 +2,6 @@
 // someone wants to plug in a real model; no API key needed today.
 import OpenAI from 'openai'
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY!,
-})
-
 export type ParsedInvoice = {
   clientName:    string | null
   clientEmail:   string | null
@@ -59,6 +55,9 @@ Return ONLY this JSON, no explanation, no markdown:
 export async function parseInvoicePrompt(
   userPrompt: string
 ): Promise<ParsedInvoice> {
+  // Created here, not on load: the mock parser below must work without a key.
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+
   const sanitized = userPrompt.slice(0, 500).trim()
   if (!sanitized) throw new Error('Empty prompt')
 
@@ -136,22 +135,23 @@ export function mockParseInvoice(prompt: string): ParsedInvoice {
   const dueInDays = dueMatch ? Number(dueMatch[1]) : 14
 
   const nameMatch = text.match(
-    /\b(?:invoice|bill)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/,
+    /\b(?:[Ii]nvoice|[Bb]ill)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/,
   )
 
+  // The work, up to a comma or the due date: "for logo design, due in 14 days"
+  const workMatch = text.match(/\bfor\s+([a-z][^,.;]*?)(?=\s+due\b|[,.;]|$)/i)
+  const work = workMatch?.[1].trim()
+
   return {
-    clientName:  nameMatch?.[1] ?? 'John Smith',
-    clientEmail: 'john@example.com',
+    // Leave blank what the text does not say, so nobody bills the wrong person.
+    clientName:  nameMatch?.[1] ?? null,
+    clientEmail: text.match(/[^\s,;<>]+@[^\s,;<>]+\.[a-z]{2,}/i)?.[0] ?? null,
     currency,
     dueInDays: Number.isFinite(dueInDays) && dueInDays > 0 ? dueInDays : 14,
     lineItems: [{
-      description: lower.includes('logo')
-        ? 'Logo Design'
-        : lower.includes('web')
-        ? 'Web Development'
-        : lower.includes('copy')
-        ? 'Copywriting'
-        : 'Freelance Services',
+      description: work
+        ? work[0].toUpperCase() + work.slice(1)
+        : 'Freelance services',
       quantity:  1,
       unitPrice: unitPrice.toFixed(2),
     }],

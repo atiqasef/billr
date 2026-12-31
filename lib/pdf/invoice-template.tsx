@@ -7,6 +7,7 @@ import {
   Font,
   type DocumentProps,
 } from '@react-pdf/renderer'
+import { hasPaymentDetails } from '@/lib/invoice-rules'
 import type { PublicInvoiceData } from '@/lib/invoice-data'
 
 type InvoicePDFProps = DocumentProps & PublicInvoiceData
@@ -212,7 +213,8 @@ const styles = StyleSheet.create({
 
 function fmt(amount: string, currency: string): string {
   const symbols: Record<string, string> = {
-    USD: '$', EUR: '€', GBP: '£', BDT: '৳',
+    USD: '$', EUR: '€', GBP: '£',
+    BDT: 'BDT ', // the built-in PDF fonts have no ৳ glyph
   }
   return `${symbols[currency] ?? ''}${parseFloat(amount).toFixed(2)}`
 }
@@ -225,6 +227,7 @@ function fmtDate(date: Date | string): string {
 
 export function InvoicePDF({ invoice, user, client, items }: InvoicePDFProps) {
   const currency = invoice.currency ?? 'USD'
+  const isPaid   = invoice.status === 'paid'
 
   return (
     <Document>
@@ -300,34 +303,36 @@ export function InvoicePDF({ invoice, user, client, items }: InvoicePDFProps) {
             )}
 
             <View style={styles.grandTotalRow}>
-              <Text style={styles.grandTotalLabel}>Total Due</Text>
+              <Text style={styles.grandTotalLabel}>{isPaid ? 'Total Paid' : 'Total Due'}</Text>
               <Text style={styles.grandTotalValue}>{fmt(invoice.total, currency)}</Text>
             </View>
           </View>
         </View>
 
         {/* Payment instructions */}
-        <View style={styles.paymentSection}>
-          <Text style={styles.paymentTitle}>HOW TO PAY</Text>
-          {user.payoneerEmail && (
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentMethod}>Payoneer</Text>
-              <Text style={styles.paymentValue}>{user.payoneerEmail}</Text>
-            </View>
-          )}
-          {user.wiseHandle && (
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentMethod}>Wise</Text>
-              <Text style={styles.paymentValue}>{user.wiseHandle}</Text>
-            </View>
-          )}
-          {user.bkashNumber && (
-            <View style={styles.paymentRow}>
-              <Text style={styles.paymentMethod}>bKash</Text>
-              <Text style={styles.paymentValue}>{user.bkashNumber}</Text>
-            </View>
-          )}
-        </View>
+        {!isPaid && hasPaymentDetails(user) && (
+          <View style={styles.paymentSection}>
+            <Text style={styles.paymentTitle}>HOW TO PAY</Text>
+            {user.payoneerEmail && (
+              <View style={styles.paymentRow}>
+                <Text style={styles.paymentMethod}>Payoneer</Text>
+                <Text style={styles.paymentValue}>{user.payoneerEmail}</Text>
+              </View>
+            )}
+            {user.wiseHandle && (
+              <View style={styles.paymentRow}>
+                <Text style={styles.paymentMethod}>Wise</Text>
+                <Text style={styles.paymentValue}>{user.wiseHandle}</Text>
+              </View>
+            )}
+            {user.bkashNumber && (
+              <View style={styles.paymentRow}>
+                <Text style={styles.paymentMethod}>bKash</Text>
+                <Text style={styles.paymentValue}>{user.bkashNumber}</Text>
+              </View>
+            )}
+          </View>
+        )}
 
         {/* Mushak-6.3 compliance block */}
         {invoice.mushakEnabled && (

@@ -3,14 +3,8 @@ import { db } from '@/lib/db'
 import { users, authUsers } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { ensureUserProfile } from '@/lib/ensure-user-profile'
+import { isDemoUser } from '@/lib/is-demo-user'
 import { settingsFormSchema } from '@/lib/validations'
-
-const DEMO_USER_ID = 'user_demo_001'
-const DEMO_EMAIL   = 'demo@billr.app'
-
-function isDemoUser(user: { id: string; email: string }): boolean {
-  return user.id === DEMO_USER_ID || user.email === DEMO_EMAIL
-}
 
 function emptyToNull(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? ''

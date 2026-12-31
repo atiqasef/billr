@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPublicInvoiceData } from '@/lib/invoice-data'
+import { displayStatus, hasPaymentDetails } from '@/lib/invoice-rules'
 import { getSession } from '@/lib/session'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
@@ -32,10 +33,6 @@ function fmtDate(date: Date | string): string {
   })
 }
 
-function isOverdue(dueDate: Date | string, status: string): boolean {
-  return status !== 'paid' && new Date(dueDate) < new Date()
-}
-
 export default async function PublicInvoicePage({ params }: Props) {
   const { id } = await params
   const session = await getSession()
@@ -47,9 +44,8 @@ export default async function PublicInvoicePage({ params }: Props) {
 
   const { invoice, client, user, items } = data
   const currency = invoice.currency ?? 'USD'
-  const displayStatus = isOverdue(invoice.dueDate, invoice.status ?? 'sent')
-    ? 'overdue'
-    : (invoice.status ?? 'sent')
+  const status = displayStatus(invoice.status, invoice.dueDate)
+  const showPayment = status !== 'paid' && hasPaymentDetails(user)
 
   return (
     <div className="min-h-screen bg-stone-50">
@@ -88,10 +84,10 @@ export default async function PublicInvoicePage({ params }: Props) {
                   {invoice.invoiceNumber}
                 </p>
                 <Badge
-                  className={`mt-2 text-xs font-medium border ${STATUS_STYLES[displayStatus]}`}
+                  className={`mt-2 text-xs font-medium border ${STATUS_STYLES[status]}`}
                   variant="outline"
                 >
-                  {displayStatus.toUpperCase()}
+                  {status.toUpperCase()}
                 </Badge>
               </div>
             </div>
@@ -119,7 +115,7 @@ export default async function PublicInvoicePage({ params }: Props) {
                 Due date
               </p>
               <p className={`text-sm font-semibold ${
-                displayStatus === 'overdue' ? 'text-red-600' : 'text-stone-900'
+                status === 'overdue' ? 'text-red-600' : 'text-stone-900'
               }`}>
                 {fmtDate(invoice.dueDate)}
               </p>
@@ -176,7 +172,7 @@ export default async function PublicInvoicePage({ params }: Props) {
               )}
 
               <div className="flex justify-between w-52 bg-stone-900 text-white rounded-lg px-3 py-2.5 mt-1">
-                <span className="font-semibold text-sm">Total Due</span>
+                <span className="font-semibold text-sm">{status === 'paid' ? 'Total Paid' : 'Total Due'}</span>
                 <span className="font-bold text-sm tabular-nums">
                   {fmt(invoice.total, currency)}
                 </span>
@@ -184,46 +180,49 @@ export default async function PublicInvoicePage({ params }: Props) {
             </div>
           </div>
 
-          <Separator />
-
           {/* Payment instructions */}
-          <div className="px-8 py-6">
-            <p className="text-xs text-stone-400 uppercase tracking-widest mb-4">
-              How to Pay
-            </p>
-            <div className="space-y-3">
-              {user.payoneerEmail && (
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
-                    Payoneer
-                  </span>
-                  <span className="text-sm font-semibold text-stone-900 font-mono">
-                    {user.payoneerEmail}
-                  </span>
+          {showPayment && (
+            <>
+              <Separator />
+              <div className="px-8 py-6">
+                <p className="text-xs text-stone-400 uppercase tracking-widest mb-4">
+                  How to Pay
+                </p>
+                <div className="space-y-3">
+                  {user.payoneerEmail && (
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
+                        Payoneer
+                      </span>
+                      <span className="text-sm font-semibold text-stone-900 font-mono">
+                        {user.payoneerEmail}
+                      </span>
+                    </div>
+                  )}
+                  {user.wiseHandle && (
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
+                        Wise
+                      </span>
+                      <span className="text-sm font-semibold text-stone-900 font-mono">
+                        {user.wiseHandle}
+                      </span>
+                    </div>
+                  )}
+                  {user.bkashNumber && (
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
+                        bKash
+                      </span>
+                      <span className="text-sm font-semibold text-stone-900 font-mono">
+                        {user.bkashNumber}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
-              {user.wiseHandle && (
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
-                    Wise
-                  </span>
-                  <span className="text-sm font-semibold text-stone-900 font-mono">
-                    {user.wiseHandle}
-                  </span>
-                </div>
-              )}
-              {user.bkashNumber && (
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-medium text-stone-500 w-20 flex-shrink-0">
-                    bKash
-                  </span>
-                  <span className="text-sm font-semibold text-stone-900 font-mono">
-                    {user.bkashNumber}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
+              </div>
+            </>
+          )}
 
           {/* Mushak-6.3 block */}
           {invoice.mushakEnabled && (
